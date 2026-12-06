@@ -61,10 +61,10 @@ export async function shareText(text) {
  * dosya indiremiyor; "Kopyala" ile alınan metin ana ekrandaki web
  * uygulamasına yapıştırılıp geri yüklenebiliyor. Başarılıysa true.
  */
-export async function shareBackupText(text) {
+export async function shareBackupText(text, title = 'Savings book backup') {
   if (!isNative()) return false;
   try {
-    await Share.share({ title: 'Savings book backup', text });
+    await Share.share({ title, text });
     return true;
   } catch {
     // Paylaşımdan vazgeçmek hata değil.

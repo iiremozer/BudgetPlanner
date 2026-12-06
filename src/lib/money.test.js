@@ -58,6 +58,13 @@ describe('parseAmount', () => {
     expect(parseAmount('1.5')).toBe(150);
   });
 
+  it('başta ya da sonda para birimi kodunu kabul eder', () => {
+    expect(parseAmount('250 TL')).toBe(25000);
+    expect(parseAmount('1.500tl')).toBe(150000);
+    expect(parseAmount('EUR 12,50')).toBe(1250);
+    expect(parseAmount('TL')).toBeNull();
+  });
+
   it('geçersiz girdide null döner', () => {
     expect(parseAmount('')).toBeNull();
     expect(parseAmount('   ')).toBeNull();

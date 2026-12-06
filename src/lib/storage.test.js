@@ -306,10 +306,10 @@ describe('son görülme kayıtları', () => {
 });
 
 describe('görünüm tercihleri', () => {
-  it('varsayılanlar sistem teması ve pine', () => {
+  it('varsayılanlar sistem teması ve red', () => {
     const s = normalizeState({});
     expect(s.theme).toBe('system');
-    expect(s.accent).toBe('pine');
+    expect(s.accent).toBe('red');
   });
 
   it('geçerli seçimi korur', () => {
@@ -321,6 +321,6 @@ describe('görünüm tercihleri', () => {
   it('bilinmeyeni varsayılana çevirir', () => {
     const s = normalizeState({ theme: 'sepia', accent: 'neon' });
     expect(s.theme).toBe('system');
-    expect(s.accent).toBe('pine');
+    expect(s.accent).toBe('red');
   });
 });

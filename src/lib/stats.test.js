@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { longestStreak, last7Days, bestDay, activeDays, averageWin } from './stats.js';
+import { longestStreak, last7Days, bestDay, activeDays, averageWin, monthTotal } from './stats.js';
 
 const day = (y, m, d, h = 12) => new Date(y, m - 1, d, h, 0, 0);
 const entry = (id, amount, at) => ({ id, amount, at: at.toISOString(), goalId: null });
@@ -103,5 +103,28 @@ describe('averageWin', () => {
   it('ortalamayı yuvarlar', () => {
     const entries = [entry('a', 500, day(2026, 3, 1)), entry('b', 300, day(2026, 3, 2))];
     expect(averageWin(entries)).toBe(400);
+  });
+});
+
+describe('monthTotal', () => {
+  const now = new Date(2026, 9, 15);
+  const entries = [
+    { amount: 500, at: new Date(2026, 9, 1).toISOString() },
+    { amount: 300, at: new Date(2026, 9, 14).toISOString() },
+    { amount: 700, at: new Date(2026, 8, 30).toISOString() },
+    { amount: 900, at: new Date(2025, 9, 10).toISOString() },
+  ];
+
+  it('bu ayı toplar, geçen yılın aynı ayını katmaz', () => {
+    expect(monthTotal(entries, 0, now)).toBe(800);
+  });
+
+  it('geçen ay', () => {
+    expect(monthTotal(entries, -1, now)).toBe(700);
+  });
+
+  it('ocakta geçen ay aralıktır', () => {
+    const jan = new Date(2027, 0, 3);
+    expect(monthTotal([{ amount: 100, at: new Date(2026, 11, 31).toISOString() }], -1, jan)).toBe(100);
   });
 });

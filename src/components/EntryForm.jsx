@@ -11,6 +11,7 @@ export default function EntryForm({ currency, goals, entries, generalName, onAdd
   const [picked, setPicked] = useState(null);
   const [error, setError] = useState('');
   const [touchedGoal, setTouchedGoal] = useState(false);
+  const [daysAgo, setDaysAgo] = useState(0);
 
   const ordered = sortGoals(goals);
   const suggested = primaryGoal(goals, entries);
@@ -46,12 +47,14 @@ export default function EntryForm({ currency, goals, entries, generalName, onAdd
       return;
     }
     const preset = PRESETS.find((p) => p.id === picked);
-    onAdd({ amount: parsed, note: note.trim(), emoji: preset ? preset.emoji : null, goalId });
+    onAdd({ amount: parsed, note: note.trim(), emoji: preset ? preset.emoji : null, goalId, daysAgo });
     setNote('');
     setAmount('');
     setPicked(null);
     setError('');
-    setTouchedGoal(false);
+    setDaysAgo(0);
+    // Seçilen hedef bir sonraki kayıtta da kalır: aynı hedefe art arda
+    // yazan biri her seferinde yeniden seçmek zorunda kalmasın.
   }
 
   return (
@@ -141,6 +144,28 @@ export default function EntryForm({ currency, goals, entries, generalName, onAdd
             maxLength={80}
             onChange={(e) => setNote(e.target.value)}
           />
+        </div>
+
+        <div>
+          <span className="field-label">When</span>
+          <div className="segmented" role="group" aria-label="When">
+            <button
+              type="button"
+              className="segment"
+              aria-pressed={daysAgo === 0}
+              onClick={() => setDaysAgo(0)}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              className="segment"
+              aria-pressed={daysAgo === 1}
+              onClick={() => setDaysAgo(1)}
+            >
+              Yesterday
+            </button>
+          </div>
         </div>
 
         {error ? <p className="error">{error}</p> : null}

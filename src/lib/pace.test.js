@@ -7,6 +7,7 @@ import {
   finishDate,
   ratePerWeek,
   weeksAtRate,
+  planStatus,
 } from './pace.js';
 
 const day = (y, m, d, h = 12) => new Date(y, m - 1, d, h, 0, 0);
@@ -103,5 +104,40 @@ describe('weeksAtRate', () => {
 
   it('kalan yoksa sıfırdır', () => {
     expect(weeksAtRate(0, 5000)).toBe(0);
+  });
+});
+
+describe('planStatus', () => {
+  const since = '2026-10-01T00:00:00.000Z';
+  const goal = { id: 'g1', createdAt: since, plan: { perPeriod: 5000, period: 'week', since } };
+  const at = (day) => new Date(Date.UTC(2026, 9, day, 12)).toISOString();
+
+  it('ilk dönem dolmadan bir şey demez', () => {
+    expect(planStatus(goal, [], new Date(Date.UTC(2026, 9, 5)))).toBeNull();
+  });
+
+  it('iki hafta sonra geride', () => {
+    const entries = [{ goalId: 'g1', amount: 6000, at: at(3) }];
+    const status = planStatus(goal, entries, new Date(Date.UTC(2026, 9, 16)));
+    expect(status).toEqual({ expected: 10000, actual: 6000, diff: -4000 });
+  });
+
+  it('plan başlamadan önceki kayıtları saymaz, başka hedefi saymaz', () => {
+    const entries = [
+      { goalId: 'g1', amount: 9000, at: '2026-09-20T12:00:00.000Z' },
+      { goalId: 'g2', amount: 9000, at: at(3) },
+      { goalId: 'g1', amount: 7000, at: at(4) },
+    ];
+    expect(planStatus(goal, entries, new Date(Date.UTC(2026, 9, 9))).diff).toBe(2000);
+  });
+
+  it('başlangıç yoksa kuruluş tarihine bakar, o da yoksa null', () => {
+    const old = { ...goal, plan: { perPeriod: 5000, period: 'week' } };
+    expect(planStatus(old, [], new Date(Date.UTC(2026, 9, 9))).expected).toBe(5000);
+    expect(planStatus({ ...old, createdAt: new Date(0).toISOString() }, [])).toBeNull();
+  });
+
+  it('plan yoksa null', () => {
+    expect(planStatus({ id: 'g1' }, [])).toBeNull();
   });
 });

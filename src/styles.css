@@ -7,12 +7,12 @@
   --ink: #171a21;
   --muted: #767e8e;
   --line: #ebe7df;
-  --pine: #1e3a34;
-  --pine-soft: #2c534a;
+  --pine: #8e1c24;
+  --pine-soft: #a8323a;
   --on-pine: #ffffff;
-  --fill: #1e3a34;
+  --fill: #8e1c24;
   --on-fill: #ffffff;
-  --accent: #1e3a34;
+  --accent: #8e1c24;
   --honey: #e0a42e;
   --mint: #2f8f6f;
   --danger: #b4442f;
@@ -36,7 +36,7 @@
   --on-pine: #ffffff;
   --honey: #f0bc55;
   --mint: #55c49f;
-  --fill: #7cc4af;
+  --fill: #f28b8b;
   --on-fill: #10151a;
   --danger: #e38170;
   --jar-glass: #2a3036;
@@ -443,6 +443,21 @@ select {
   line-height: 1.4;
 }
 
+.goal-standing {
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.goal-standing-ahead,
+.goal-standing-on {
+  color: var(--mint);
+}
+
+.goal-standing-behind {
+  color: var(--muted);
+}
+
 .goal-tag {
   display: inline-block;
   margin-top: 6px;
@@ -550,6 +565,11 @@ select {
   line-height: 1;
   color: var(--muted);
   cursor: pointer;
+}
+
+.row-edit {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .row-new {

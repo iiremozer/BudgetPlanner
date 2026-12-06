@@ -35,6 +35,16 @@ export default function GoalEditor({ goal, currency, onSave, onCancel }) {
         })()
       : null;
 
+  // Plan aynı kaldıysa başlangıcı da kalır; değiştiyse hesap bugünden başlar,
+  // yoksa yeni tutar geçmiş haftalara da uygulanıp insanı haksız yere geride gösterir.
+  function planSince() {
+    const old = goal.plan;
+    if (old && old.perPeriod === perValue && old.period === period) {
+      return old.since ?? goal.createdAt;
+    }
+    return new Date().toISOString();
+  }
+
   function save() {
     const trimmed = name.trim();
     if (!trimmed) {
@@ -50,7 +60,7 @@ export default function GoalEditor({ goal, currency, onSave, onCancel }) {
       target: hasTarget ? targetValue : 0,
       emoji,
       color,
-      plan: hasTarget && perValue ? { perPeriod: perValue, period } : null,
+      plan: hasTarget && perValue ? { perPeriod: perValue, period, since: planSince() } : null,
     });
   }
 

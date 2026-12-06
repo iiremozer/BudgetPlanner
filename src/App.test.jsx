@@ -819,7 +819,7 @@ describe('vurgu rolleri', () => {
     fireEvent.click(screen.getByText('Dark'));
 
     const style = document.documentElement.style;
-    expect(style.getPropertyValue('--fill')).toBe('#7cc4af');
+    expect(style.getPropertyValue('--fill')).toBe('#f28b8b');
     expect(style.getPropertyValue('--on-fill')).toBe('#10151a');
   });
 
@@ -829,7 +829,7 @@ describe('vurgu rolleri', () => {
     fireEvent.click(screen.getByText('Light'));
 
     const style = document.documentElement.style;
-    expect(style.getPropertyValue('--fill')).toBe('#1e3a34');
+    expect(style.getPropertyValue('--fill')).toBe('#8e1c24');
     expect(style.getPropertyValue('--on-fill')).toBe('#ffffff');
   });
 
@@ -837,7 +837,7 @@ describe('vurgu rolleri', () => {
     render(<App />);
     fireEvent.click(screen.getByLabelText('Settings'));
     fireEvent.click(screen.getByText('Dark'));
-    expect(document.documentElement.style.getPropertyValue('--pine')).toBe('#1b3a33');
+    expect(document.documentElement.style.getPropertyValue('--pine')).toBe('#4a1c20');
   });
 });
 
@@ -1170,5 +1170,155 @@ describe('sürüm damgası', () => {
     render(<App />);
     fireEvent.click(screen.getByLabelText('Settings'));
     expect(screen.getByText(/^Build /)).toBeTruthy();
+  });
+});
+
+// Uzun süredir kullanan, her gün yazan birinin takıldığı yerler.
+describe('yoğun kullanım', () => {
+  const KEY = 'ortak-birikim-defteri:v1';
+  const stored = () => JSON.parse(window.localStorage.getItem(KEY));
+
+  function seed(extra = {}) {
+    const now = Date.now();
+    const entries = Array.from({ length: 120 }, (_, i) => ({
+      id: `e${i}`,
+      amount: 400,
+      goalId: null,
+      note: `Win ${i}`,
+      at: new Date(now - i * 3_600_000).toISOString(),
+    }));
+    window.localStorage.setItem(KEY, JSON.stringify({ currency: 'GBP', entries, ...extra }));
+  }
+
+  it('yanlışlıkla silinen kayıt geri alınır', () => {
+    seed();
+    render(<App />);
+    fireEvent.click(screen.getByText('History'));
+    fireEvent.click(screen.getAllByLabelText('Delete entry')[0]);
+    expect(stored().entries).toHaveLength(119);
+
+    fireEvent.click(screen.getByText('Undo'));
+    const after = stored();
+    expect(after.entries).toHaveLength(120);
+    expect(after.entries.some((e) => e.note === 'Win 0')).toBe(true);
+  });
+
+  it('defter parça parça açılır, hepsi birden çizilmez', () => {
+    seed();
+    render(<App />);
+    fireEvent.click(screen.getByText('History'));
+    expect(document.querySelectorAll('.row')).toHaveLength(6);
+    fireEvent.click(screen.getByText('Show 50 more · 114 left'));
+    expect(document.querySelectorAll('.row')).toHaveLength(56);
+  });
+
+  it('dün unutulan kayıt düne yazılır', () => {
+    render(<App />);
+    fireEvent.change(screen.getByLabelText('Amount saved'), { target: { value: '5' } });
+    fireEvent.click(screen.getByText('Yesterday'));
+    fireEvent.click(screen.getByText('Save £5.00'));
+
+    const at = new Date(stored().entries[0].at);
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    expect(at.toDateString()).toBe(yesterday.toDateString());
+  });
+
+  it('seçilen hedef art arda kayıtlarda kalır', () => {
+    window.localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        goals: [
+          { id: 'g1', name: 'Japan', target: 100000, order: 0, createdAt: '2026-01-01T00:00:00Z' },
+          { id: 'g2', name: 'Sofa', target: 100000, order: 1, createdAt: '2026-01-01T00:00:00Z' },
+        ],
+      })
+    );
+    render(<App />);
+    fireEvent.click(screen.getByText(/Sofa/));
+    for (const value of ['5', '6']) {
+      fireEvent.change(screen.getByLabelText('Amount saved'), { target: { value } });
+      fireEvent.click(screen.getByText(`Save £${value}.00`));
+    }
+    expect(stored().entries.map((e) => e.goalId)).toEqual(['g2', 'g2']);
+  });
+
+  it('kaydın tutarı ve notu düzeltilir', () => {
+    seed();
+    render(<App />);
+    fireEvent.click(screen.getByText('History'));
+    fireEvent.click(screen.getAllByLabelText('Edit entry')[0]);
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '7,50' } });
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Lunch' } });
+    fireEvent.click(screen.getByText('Save changes'));
+
+    const after = stored();
+    expect(after.entries).toHaveLength(120);
+    expect(after.deleted.entries).toContain('e0');
+    expect(after.entries.find((e) => e.note === 'Lunch').amount).toBe(750);
+  });
+
+  it('bu ay ve geçen ay ayrı görünür', () => {
+    seed();
+    render(<App />);
+    fireEvent.click(screen.getByText('History'));
+    expect(screen.getByText('This month')).toBeTruthy();
+    expect(screen.getByText('Last month')).toBeTruthy();
+  });
+
+  it('plana göre geride olduğunu söyler', () => {
+    const since = new Date(Date.now() - 15 * 86_400_000).toISOString();
+    window.localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        goals: [
+          {
+            id: 'g1',
+            name: 'Japan',
+            target: 100000,
+            order: 0,
+            createdAt: since,
+            plan: { perPeriod: 5000, period: 'week', since },
+          },
+        ],
+        entries: [{ id: 'e1', amount: 3000, goalId: 'g1', at: new Date().toISOString() }],
+      })
+    );
+    render(<App />);
+    fireEvent.click(screen.getByText('Goals'));
+    expect(screen.getByText('£70.00 behind plan')).toBeTruthy();
+  });
+
+  it('kayıtlar tablo olarak indirilir', () => {
+    seed();
+    const click = vi.fn();
+    const realCreate = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation((tag) => {
+      const el = realCreate(tag);
+      if (tag === 'a') el.click = click;
+      return el;
+    });
+    vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn(() => 'blob:test'), revokeObjectURL: vi.fn() });
+    render(<App />);
+    fireEvent.click(screen.getByLabelText('Settings'));
+    fireEvent.click(screen.getByText('Export as spreadsheet (CSV)'));
+    expect(click).toHaveBeenCalled();
+    expect(screen.getByText('Saved 120 wins as a spreadsheet.')).toBeTruthy();
+    document.createElement.mockRestore();
+  });
+
+  it('taşınan kayıt eski kimliğini silinmiş sayar', () => {
+    seed({
+      goals: [{ id: 'g1', name: 'Japan', target: 100000, order: 0, createdAt: '2026-01-01T00:00:00Z' }],
+    });
+    render(<App />);
+    fireEvent.click(screen.getByText('History'));
+    fireEvent.change(screen.getAllByLabelText('Which goal this went to')[0], {
+      target: { value: 'g1' },
+    });
+    const after = stored();
+    expect(after.deleted.entries).toContain('e0');
+    expect(after.entries.filter((e) => e.goalId === 'g1')).toHaveLength(1);
+    expect(after.entries).toHaveLength(120);
   });
 });

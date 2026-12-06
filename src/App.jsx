@@ -420,7 +420,10 @@ export default function App() {
     [state.entries, state.transfers]
   );
 
-  function addEntry({ amount, note, goalId, emoji }) {
+  function addEntry({ amount, note, goalId, emoji, daysAgo = 0 }) {
+    // Dün girmeyi unutan biri seriyi kaybetmesin: saat aynı, gün geriye.
+    const at = new Date();
+    if (daysAgo > 0) at.setDate(at.getDate() - daysAgo);
     const entry = {
       id: makeId('e'),
       amount,
@@ -428,7 +431,7 @@ export default function App() {
       goalId,
       emoji: emoji ?? null,
       by: state.member?.name ?? '',
-      at: new Date().toISOString(),
+      at: at.toISOString(),
     };
     dirty.current = true;
     setState((prev) => ({ ...prev, entries: [...prev.entries, entry] }));
@@ -463,12 +466,31 @@ export default function App() {
     }));
   }
 
-  function reassignEntry(id, goalId) {
+  /** Silinen bir kaydı geri koyar. Eski kimlik silinmiş sayıldığı için yenisini alır. */
+  function restoreEntry(entry) {
     dirty.current = true;
-    setState((prev) => ({
-      ...prev,
-      entries: prev.entries.map((e) => (e.id === id ? { ...e, goalId } : e)),
-    }));
+    setState((prev) => ({ ...prev, entries: [...prev.entries, { ...entry, id: makeId('e') }] }));
+    if (entry.goalId && stateRef.current.goals.some((g) => g.id === entry.goalId && g.share?.code)) {
+      setPushSoon((n) => n + 1);
+    }
+  }
+
+  // Değişen kayıt yeni kimlik alır, eskisi silinmiş sayılır. Kayıtlar
+  // eşitlemede yalnızca eklenip silindiği için yerinde değişiklik karşı
+  // tarafa hiç ulaşmıyor; taşımada da sunucudaki eski kopya geri gelip
+  // kaydı iki kavanozda birden gösteriyor, toplamı ikiye katlıyordu.
+  function updateEntry(id, changes) {
+    dirty.current = true;
+    setState((prev) => {
+      const old = prev.entries.find((e) => e.id === id);
+      if (!old || Object.keys(changes).every((k) => old[k] === changes[k])) return prev;
+      return {
+        ...prev,
+        entries: prev.entries.map((e) => (e.id === id ? { ...e, ...changes, id: makeId('e') } : e)),
+        deleted: markDeleted(prev.deleted, 'entries', id),
+      };
+    });
+    if (stateRef.current.goals.some((g) => g.share?.code)) setPushSoon((n) => n + 1);
   }
 
   function addGoal({ name, target, emoji, plan, share, color }) {
@@ -828,7 +850,8 @@ export default function App() {
             generalName={state.generalName}
             lastId={burst?.id}
             onRemove={removeEntry}
-            onReassign={reassignEntry}
+            onRestore={restoreEntry}
+            onUpdate={updateEntry}
           />
         </StreakTab>
         </div>

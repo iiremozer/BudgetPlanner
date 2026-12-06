@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { CURRENCIES, CURRENCY_CODES } from '../lib/money.js';
 import { toBackup, fromBackup, backupFilename } from '../lib/backup.js';
+import { toCsv, csvFilename } from '../lib/csv.js';
 import { normalizeBankLink, hostOf } from '../lib/banklink.js';
 import { ACCENTS, THEMES } from '../lib/colors.js';
 import { isNative, requestNotificationPermission, shareBackupText } from '../lib/native.js';
@@ -71,11 +72,29 @@ export default function Settings({
       }
       return;
     }
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    download(JSON.stringify(payload, null, 2), 'application/json', backupFilename());
+    setMessage(`Saved ${payload.counts.entries} wins and ${payload.counts.goals} goals.`);
+  }
+
+  async function exportCsv() {
+    const text = toCsv(state);
+    const count = state?.entries?.length ?? 0;
+    if (isNative()) {
+      if (await shareBackupText(text, 'Savings book spreadsheet')) {
+        setMessage(`Shared ${count} wins as a spreadsheet.`);
+      }
+      return;
+    }
+    download(text, 'text/csv', csvFilename());
+    setMessage(`Saved ${count} wins as a spreadsheet.`);
+  }
+
+  function download(text, type, filename) {
+    const blob = new Blob([text], { type });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = backupFilename();
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -86,7 +105,6 @@ export default function Settings({
         // Tarayıcı bu adresi zaten bırakmışsa sorun değil.
       }
     }, 1000);
-    setMessage(`Saved ${payload.counts.entries} wins and ${payload.counts.goals} goals.`);
   }
 
   function readPasted() {
@@ -350,6 +368,10 @@ export default function Settings({
 
           <button type="button" className="btn" onClick={exportBackup}>
             Save a copy
+          </button>
+
+          <button type="button" className="btn btn-ghost" onClick={exportCsv}>
+            Export as spreadsheet (CSV)
           </button>
 
           <input

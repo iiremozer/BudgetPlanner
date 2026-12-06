@@ -94,6 +94,10 @@ function cleanGoal(raw) {
       perPeriod: Math.round(rawPlan.perPeriod),
       period: isPeriod(rawPlan.period) ? rawPlan.period : DEFAULT_PERIOD,
     };
+    // Planın başladığı an: "plana göre ileride/geride" buradan ölçülür.
+    if (typeof rawPlan.since === 'string' && !Number.isNaN(new Date(rawPlan.since).getTime())) {
+      plan.since = rawPlan.since;
+    }
   }
 
   // Kullanıcı kendi simgesini yazabiliyor; uzunluğu sınırlıyoruz ki

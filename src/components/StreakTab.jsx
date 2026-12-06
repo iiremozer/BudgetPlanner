@@ -1,6 +1,13 @@
 import { formatMoney } from '../lib/money.js';
 import { currentStreak } from '../lib/savings.js';
-import { longestStreak, last7Days, bestDay, activeDays, averageWin } from '../lib/stats.js';
+import {
+  longestStreak,
+  last7Days,
+  bestDay,
+  activeDays,
+  averageWin,
+  monthTotal,
+} from '../lib/stats.js';
 import { formatDayLabel } from '../lib/dates.js';
 
 const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -57,6 +64,14 @@ export default function StreakTab({ entries, currency, children }) {
         </div>
 
         <dl className="stats">
+          <div className="stat">
+            <dt>This month</dt>
+            <dd>{formatMoney(monthTotal(entries, 0), currency)}</dd>
+          </div>
+          <div className="stat">
+            <dt>Last month</dt>
+            <dd>{formatMoney(monthTotal(entries, -1), currency)}</dd>
+          </div>
           <div className="stat">
             <dt>Wins logged</dt>
             <dd>{entries.length}</dd>

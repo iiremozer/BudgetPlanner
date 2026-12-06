@@ -17,7 +17,15 @@ import {
   nextColor,
   isHexColor,
 } from '../lib/colors.js';
-import { PERIOD_IDS, PERIODS, periodsNeeded, finishDate, ratePerWeek, weeksAtRate } from '../lib/pace.js';
+import {
+  PERIOD_IDS,
+  PERIODS,
+  periodsNeeded,
+  finishDate,
+  ratePerWeek,
+  weeksAtRate,
+  planStatus,
+} from '../lib/pace.js';
 import { sortGoals, uniqueGoalName } from '../lib/goals.js';
 import { formatCode, makeBookCode, normalizeCode, inviteText } from '../lib/code.js';
 import { shareText } from '../lib/native.js';
@@ -47,6 +55,16 @@ function planLine(goal, progress, entries, currency) {
   const weeks = weeksAtRate(progress.remaining, rate);
   if (weeks === null || weeks === 0) return null;
   return `At your pace, about ${weeks} ${weeks === 1 ? 'week' : 'weeks'} to go`;
+}
+
+/** Plan varsa ona göre neredesin: ileride, geride, tam yerinde. */
+function planStanding(goal, entries, currency) {
+  const status = planStatus(goal, entries);
+  if (!status) return null;
+  if (status.diff === 0) return { tone: 'on', text: 'Right on plan' };
+  return status.diff > 0
+    ? { tone: 'ahead', text: `${formatMoney(status.diff, currency)} ahead of plan` }
+    : { tone: 'behind', text: `${formatMoney(-status.diff, currency)} behind plan` };
 }
 
 export default function GoalList({
@@ -221,7 +239,10 @@ export default function GoalList({
       target: hasTarget ? targetValue : 0,
       emoji,
       color: activeColor,
-      plan: hasTarget && perValue ? { perPeriod: perValue, period } : null,
+      plan:
+        hasTarget && perValue
+          ? { perPeriod: perValue, period, since: new Date().toISOString() }
+          : null,
       share: shareOnCreate ? { code: makeBookCode() } : null,
     });
     reset();
@@ -256,6 +277,7 @@ export default function GoalList({
         const order = list.map((g) => g.id);
         const p = goalProgress(goal, entries);
         const line = planLine(goal, p, entries, currency);
+        const standing = p.complete ? null : planStanding(goal, entries, currency);
         const tone = colorOf(goal.color);
         return (
           <article
@@ -309,6 +331,10 @@ export default function GoalList({
               ) : (
                 <div className="goal-pace">Open-ended</div>
               )}
+
+              {standing ? (
+                <div className={`goal-standing goal-standing-${standing.tone}`}>{standing.text}</div>
+              ) : null}
 
               {goal.share ? (
                 <Contributors

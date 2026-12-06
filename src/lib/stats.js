@@ -80,3 +80,15 @@ export function averageWin(entries = []) {
   if (valid.length === 0) return 0;
   return Math.round(totalSaved(valid) / valid.length);
 }
+
+/** Bir takvim ayında biriken. offset 0 bu ay, -1 geçen ay. */
+export function monthTotal(entries = [], offset = 0, now = new Date()) {
+  const base = now instanceof Date ? now : new Date(now);
+  const month = new Date(base.getFullYear(), base.getMonth() + offset, 1);
+  return totalSaved(
+    entries.filter((e) => {
+      const d = new Date(e?.at);
+      return d.getFullYear() === month.getFullYear() && d.getMonth() === month.getMonth();
+    })
+  );
+}

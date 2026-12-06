@@ -53,6 +53,9 @@ export function parseAmount(input) {
 
   // Para simgelerini ve boşlukları at
   text = text.replace(/[£₺€$\s\u00a0]/g, '');
+  // "250 TL", "EUR 12" — simge yerine kodu yazanlar için. Yalnızca başta ya
+  // da sonda; "5 pound" gibi serbest metin yine reddedilir.
+  text = text.replace(/^(?:tl|try|gbp|eur|usd)|(?:tl|try|gbp|eur|usd)$/i, '');
   if (text === '') return null;
   if (!/^[0-9.,]+$/.test(text)) return null;
 

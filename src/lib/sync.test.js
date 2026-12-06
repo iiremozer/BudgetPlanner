@@ -247,3 +247,21 @@ describe('banka bağlantısı paylaşılmaz', () => {
     expect(mergeGoalBook(local, remote, 'g1').bankLink).toEqual({ url: 'https://bank.example.com/' });
   });
 });
+
+describe('paylaşılan hedeften taşınan kayıt', () => {
+  it('eşitlemeden sonra iki kez sayılmaz', () => {
+    const trip = { id: 'g1', name: 'Trip', target: 100000, createdAt: '2026-01-01T00:00:00Z' };
+    const entry = { id: 'e1', amount: 5000, goalId: 'g1', at: '2026-10-01T10:00:00Z' };
+    const before = { goals: [trip], entries: [entry], deleted: { entries: [], goals: [] } };
+    const remote = shareableGoal(before, 'g1');
+
+    // Uygulama taşırken yeni kimlik verip eskisini silinmiş sayıyor.
+    const moved = {
+      ...before,
+      entries: [{ ...entry, id: 'e2', goalId: null }],
+      deleted: markDeleted(before.deleted, 'entries', 'e1'),
+    };
+    const merged = mergeGoalBook(moved, remote, 'g1');
+    expect(merged.entries.map((e) => `${e.id}:${e.goalId}`)).toEqual(['e2:null']);
+  });
+});

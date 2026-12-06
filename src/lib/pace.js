@@ -59,3 +59,28 @@ export function weeksAtRate(remaining, rate) {
   if (remaining <= 0) return 0;
   return Math.ceil(remaining / rate);
 }
+
+/**
+ * Plana göre neredesin. Yalnızca tamamlanmış dönemler sayılır: haftalık
+ * planın üçüncü gününde "geridesin" demek haksız olur. Plan başlangıcı
+ * yoksa hedefin kuruluşu baz alınır. Henüz bir dönem dolmadıysa null.
+ * diff pozitifse ileride, negatifse geride.
+ */
+export function planStatus(goal, entries = [], now = new Date()) {
+  const plan = goal?.plan;
+  if (!plan || !Number.isFinite(plan.perPeriod) || plan.perPeriod <= 0) return null;
+  const start = new Date(plan.since ?? goal.createdAt).getTime();
+  // Eski kayıtlarda kuruluş tarihi yoksa 1970 yazılıyor; ona göre hesap anlamsız.
+  if (Number.isNaN(start) || start <= 0) return null;
+
+  const end = (now instanceof Date ? now : new Date(now)).getTime();
+  const periods = Math.floor((end - start) / (periodOf(plan.period).days * 86_400_000));
+  if (periods < 1) return null;
+
+  const expected = periods * plan.perPeriod;
+  const actual = entries
+    .filter((e) => e?.goalId === goal.id && Number.isFinite(e?.amount))
+    .filter((e) => new Date(e.at).getTime() >= start)
+    .reduce((sum, e) => sum + e.amount, 0);
+  return { expected, actual, diff: actual - expected };
+}
