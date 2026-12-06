@@ -32,6 +32,7 @@ import {
   readFromDevice,
   applyNotificationPlan,
   setStatusBarStyle,
+  hideSplash,
   onBackButton,
 } from './lib/native.js';
 import { moveGoal, moveGoalToTop, normalizeOrders } from './lib/goals.js';
@@ -112,6 +113,11 @@ export default function App() {
     // native tarafta ikinci bir kopya tutuyoruz.
     mirrorToDevice(JSON.stringify(state));
   }, [state]);
+
+  // İlk çizim bitti: açılış görselini kaldır.
+  useEffect(() => {
+    hideSplash();
+  }, []);
 
   // Açılışta yerel depo boşsa native kopyadan geri yükle.
   useEffect(() => {

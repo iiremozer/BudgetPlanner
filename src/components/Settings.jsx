@@ -4,7 +4,9 @@ import { toBackup, fromBackup, backupFilename } from '../lib/backup.js';
 import { toCsv, csvFilename } from '../lib/csv.js';
 import { normalizeBankLink, hostOf } from '../lib/banklink.js';
 import { ACCENTS, THEMES } from '../lib/colors.js';
-import { isNative, requestNotificationPermission, shareBackupText } from '../lib/native.js';
+import { isNative, requestNotificationPermission, shareBackupText, openExternal } from '../lib/native.js';
+
+export const PRIVACY_URL = 'https://iiremozer.github.io/BudgetPlanner/privacy.html';
 
 const THEME_LABELS = { system: 'Match phone', light: 'Light', dark: 'Dark' };
 
@@ -582,7 +584,13 @@ export default function Settings({
         Close settings
       </button>
 
-      <p className="build-stamp">{buildStamp()}</p>
+      <p className="build-stamp">
+        <button type="button" className="link" onClick={() => openExternal(PRIVACY_URL)}>
+          Privacy
+        </button>
+        <br />
+        {buildStamp()}
+      </p>
     </>
   );
 }

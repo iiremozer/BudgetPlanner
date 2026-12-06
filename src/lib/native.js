@@ -11,6 +11,7 @@ import { Preferences } from '@capacitor/preferences';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { App as CapApp } from '@capacitor/app';
+import { SplashScreen } from '@capacitor/splash-screen';
 
 export const DEVICE_BACKUP_KEY = 'book-backup';
 
@@ -165,6 +166,20 @@ const CANVAS = { light: '#fffcf7', dark: '#121518' };
  * sayfayla aynı renk, yazısı da zemine göre. Açık temada koyu yazı,
  * koyu temada açık yazı.
  */
+/**
+ * Açılış görselini kaldırır. Uygulama ilk ekranını çizene kadar görsel
+ * duruyor; yoksa görsel ile sayfa arasında siyah bir an kalıyordu.
+ * Bir şey ters giderse yapılandırmadaki süre dolunca zaten kendiliğinden kalkar.
+ */
+export async function hideSplash() {
+  if (!isNative()) return;
+  try {
+    await SplashScreen.hide({ fadeOutDuration: 200 });
+  } catch {
+    // Eklenti yoksa sorun değil.
+  }
+}
+
 export async function setStatusBarStyle(theme) {
   if (!isNative()) return;
   const dark = theme === 'dark';

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Privacy · Savings Book</title>
+    <meta name="description" content="What Savings Book keeps, where, and what you can do about it." />
+    <style>
+      :root { color-scheme: light dark; --bg: #fffcf7; --ink: #171a21; --muted: #5d6573; --line: #ebe7df; --accent: #8e1c24; }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #121518; --ink: #eceef0; --muted: #a3aab3; --line: #2e353b; --accent: #f28b8b; }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+      main { max-width: 640px; margin: 0 auto; padding: 40px 16px 64px; }
+      h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.02em; }
+      .updated { color: var(--muted); margin: 0 0 28px; font-size: 14px; }
+      h2 { font-size: 18px; margin: 32px 0 8px; }
+      p, li { margin: 0 0 12px; }
+      ul { padding-left: 20px; }
+      a { color: var(--accent); }
+      .short {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px 18px;
+      }
+      .short p:last-child { margin: 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Privacy</h1>
+      <p class="updated">Savings Book · last updated 6 December 2026</p>
+
+      <div class="short">
+        <p><strong>The short version:</strong> your savings book lives on your phone. There are no accounts,
+          no ads, no analytics and no tracking. The only thing that ever leaves your phone is a goal you
+          choose to share, so the person you share it with can see it too.</p>
+      </div>
+
+      <h2>What stays on your phone</h2>
+      <p>Everything you log: amounts, notes, goals, habits, your streak, settings and the link to your
+        bank if you add one. It is stored in the app's own storage on your device, with a second copy in
+        the phone's app settings storage so it survives if the first is cleared. We never see any of it.</p>
+
+      <h2>What leaves your phone, and only if you share a goal</h2>
+      <p>When you share a goal, these are sent to our database (hosted by Supabase) so the other phone can
+        read them:</p>
+      <ul>
+        <li>the goal itself: its name, emoji, colour, target and saving plan;</li>
+        <li>the wins logged to that goal: amount, note, date and time;</li>
+        <li>the name you typed in Settings, shown next to the wins you add.</li>
+      </ul>
+      <p>Your other goals, your Everyday pot, habits, bank link and settings are never sent. The shared copy
+        is stored under the sharing code only. It is not linked to an account, an email address or a device
+        identifier. Anyone who has the code can open that goal, so share it only with the person you mean to.</p>
+
+      <h2>Deleting things</h2>
+      <ul>
+        <li><strong>A shared goal:</strong> in Goals, choose Stop sharing and then delete the shared copy. It is
+          removed from the server. Each of you keeps what is already on your own phone.</li>
+        <li><strong>Everything:</strong> Settings → Erase everything on this device removes the book from your
+          phone. For each shared goal you can also tick to delete its shared copy from the server; if you
+          don't, the other person carries on with it.</li>
+        <li><strong>Uninstalling</strong> the app removes everything stored on the phone.</li>
+      </ul>
+
+      <h2>Notifications</h2>
+      <p>Reminders are scheduled on your phone. No push service or server is involved.</p>
+
+      <h2>Children</h2>
+      <p>Savings Book is not directed at children and collects no personal information beyond what is
+        described above.</p>
+
+      <h2>Changes and contact</h2>
+      <p>If this changes, this page will be updated and the date at the top will change. Questions:
+        <a href="https://github.com/iiremozer/BudgetPlanner/issues">open an issue on GitHub</a>.</p>
+    </main>
+  </body>
+</html>

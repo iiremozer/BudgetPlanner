@@ -48,7 +48,8 @@ Açıkken her push, uygulamanın bir sonraki açılışında telefona iner. Üç
   açılışta native kopyadan geri yüklenir. Geçmeden önce yedek al.
 - İmza süresi ayrı bir konu: bedava hesapla 7 günde bir Xcode'dan yenilemek
   gerekiyor, bunu canlı mod çözmüyor.
-- Mağaza sürümünde kapalı olmalı.
+- Mağaza sürümünde kapalı olmalı. Unutulursa Release derlemesi kendisi durur;
+  `npm run release:ios` zaten kapatıp geri açıyor.
 
 Ayarların en altındaki `Build ...` damgası, o an hangi sürümün açık olduğunu
 söyler.
@@ -65,6 +66,7 @@ npm run ios     # Xcode'u açar
 npm run android # Android Studio'yu açar
 npm run live:on # kabuk yayını okusun
 npm run live:off# dosyalar uygulamanın içinde kalsın
+npm run release:ios # mağaza arşivi (testler + canlı mod kapalı) — bkz. STORE.md
 ```
 
 ## Yapı
