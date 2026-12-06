@@ -65,6 +65,8 @@ const TICK_MS = 20_000;
 const QUICK_PUSH_MS = 2_500;
 // Yeni sürüm kontrolü en fazla bu sıklıkta.
 const FRESH_MIN_GAP_MS = 60_000;
+/** Açılıştan sonra ilk sürüm kontrolüne kadar beklenen süre. */
+const FRESH_FIRST_CHECK_MS = 3_000;
 const PULL_THRESHOLD = 64;
 
 function statusText(status, lastSync) {
@@ -262,28 +264,37 @@ export default function App() {
 
   // Canlı modda sayfa yayından geliyor ve tarayıcı onu önbellekte tutuyor:
   // yeni sürüm yayınlansa da uygulama bir süre eskisini açmaya devam ediyor.
-  // Açılışta ve uygulamaya her dönüşte bir kez bakıp, değişmişse yeniliyoruz.
+  //
+  // Eskiden açılışta yeni sürüm görülünce hemen yeniliyorduk: uygulama iki kez
+  // açılıyor, her yayından sonraki ilk açılış saniyelerce uzuyordu. Artık
+  // yalnızca not alıyoruz; yenileme uygulama arka plana geçince sessizce
+  // yapılıyor, bir sonraki açılış zaten yeni sürümle geliyor. İlk kontrol de
+  // açılıştaki yüklemeyle yarışmasın diye biraz bekliyor.
   const lastFreshCheck = useRef(0);
+  const updateReady = useRef(false);
   useEffect(() => {
     let cancelled = false;
 
     async function check() {
-      if (cancelled) return;
+      if (cancelled || updateReady.current) return;
       if (Date.now() - lastFreshCheck.current < FRESH_MIN_GAP_MS) return;
       lastFreshCheck.current = Date.now();
-      if (await hasNewerBuild()) {
-        if (!cancelled) window.location.reload();
-      }
+      if (await hasNewerBuild()) updateReady.current = true;
     }
 
-    check();
-    const onShow = () => {
-      if (document.visibilityState === 'visible') check();
+    const first = setTimeout(check, FRESH_FIRST_CHECK_MS);
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        if (updateReady.current && !cancelled) window.location.reload();
+        return;
+      }
+      check();
     };
-    document.addEventListener('visibilitychange', onShow);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;
-      document.removeEventListener('visibilitychange', onShow);
+      clearTimeout(first);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
 

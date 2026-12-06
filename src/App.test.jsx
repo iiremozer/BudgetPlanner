@@ -1503,3 +1503,41 @@ describe('kendiliğinden kaybolanlar ve gün dönümü', () => {
     expect(screen.getByText('1 to tick off today')).toBeTruthy();
   });
 });
+
+describe('yeni sürüm', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('açılışta yenilemez; arka plana geçince yeniler', async () => {
+    vi.useFakeTimers();
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, reload, href: 'http://localhost/' });
+    const script = document.createElement('script');
+    script.type = 'module';
+    script.src = '/assets/index-OLD.js';
+    document.head.appendChild(script);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({ ok: true, text: () => Promise.resolve('<script type="module" src="/assets/index-NEW.js"></script>') })
+      )
+    );
+
+    render(<App />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3500);
+    });
+    expect(reload).not.toHaveBeenCalled();
+
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    script.remove();
+  });
+});
