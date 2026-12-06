@@ -14,3 +14,7 @@ android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
+
+# Claude Code kişisel ayarları
+.claude/settings.local.json
+.claude/git-sync.sh

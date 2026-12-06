@@ -26,5 +26,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.js', 'src/**/*.test.jsx'],
+    // Node 25+ kendi localStorage'ını getiriyor ve jsdom'unkini gölgeliyor;
+    // kapatmazsak uygulama testleri "localStorage.clear" bulamıyor.
+    poolOptions: { forks: { execArgv: ['--no-experimental-webstorage'] } },
   },
 });
