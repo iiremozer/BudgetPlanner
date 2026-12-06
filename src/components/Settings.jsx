@@ -224,7 +224,7 @@ export default function Settings({
             <span>
               <span className="toggle-title">Your week</span>
               <span className="toggle-note">
-                A Sunday summary of what you put aside. No streak pressure, no guilt.
+                A Sunday summary of what you put aside.
               </span>
             </span>
             <input
@@ -238,6 +238,28 @@ export default function Settings({
                 }
                 setPermissionDenied(false);
                 onSetNotifications({ ...notifications, weekly: on });
+              }}
+            />
+          </label>
+
+          <label className="toggle-row">
+            <span>
+              <span className="toggle-title">Streak reminder</span>
+              <span className="toggle-note">
+                At 8pm, only on days you have a streak going and nothing logged yet.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={notifications.streak}
+              onChange={async (e) => {
+                const on = e.target.checked;
+                if (on && !(await requestNotificationPermission())) {
+                  setPermissionDenied(true);
+                  return;
+                }
+                setPermissionDenied(false);
+                onSetNotifications({ ...notifications, streak: on });
               }}
             />
           </label>

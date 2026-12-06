@@ -8,8 +8,14 @@ import StreakTab from './components/StreakTab.jsx';
 import TransferCard from './components/TransferCard.jsx';
 import Celebration from './components/Celebration.jsx';
 import TabBar from './components/TabBar.jsx';
+import HabitsCard from './components/HabitsCard.jsx';
+import RecapCard from './components/RecapCard.jsx';
+import TogetherCard from './components/TogetherCard.jsx';
 import { loadState, saveState, makeId, defaultState, normalizeState } from './lib/storage.js';
-import { totalSaved, currentStreak } from './lib/savings.js';
+import { totalSaved, dayKey } from './lib/savings.js';
+import { streakState, milestoneReached, freezeEarned } from './lib/streaks.js';
+import { sameHabit } from './lib/habits.js';
+import { recapDue } from './lib/monthly.js';
 import { formatMoney } from './lib/money.js';
 import { markDeleted, shareableGoal, mergeGoalBook } from './lib/sync.js';
 import { mergeBackup, replaceWithBackup } from './lib/backup.js';
@@ -32,6 +38,8 @@ import { moveGoal, moveGoalToTop, normalizeOrders } from './lib/goals.js';
 import { readBook, writeBook, deleteBook, isRemoteConfigured } from './lib/remote.js';
 
 const BURST_MS = 1050;
+/** Seri eşiği kutlamasının ekranda kaldığı süre. */
+const STREAK_NEWS_MS = 3200;
 
 // Eşitleme sıklığı. Eşitlemenin kendisi de state'i değiştirdiği için
 // "her değişiklikte eşitle" kurmak sonsuz döngü yaratır. Bunun yerine:
@@ -73,6 +81,9 @@ export default function App() {
   const [justAdded, setJustAdded] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [notice, setNotice] = useState(null);
+  // "7 günlük seri!" gibi kısa kutlama; kendiliğinden kaybolur.
+  const [streakNews, setStreakNews] = useState(null);
+  const streakNewsTimer = useRef(null);
   // Paylaşımlı hedefe kayıt girildiğinde kısa bir gecikmeyle gönderimi
   // tetikler. Sayaç artar, aşağıdaki etki onu görür.
   const [pushSoon, setPushSoon] = useState(0);
@@ -118,7 +129,13 @@ export default function App() {
     applyNotificationPlan(planNotifications(state));
   }, [state.notifications, state.entries, state.transfers, state.currency]);
 
-  useEffect(() => () => clearTimeout(burstTimer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(burstTimer.current);
+      clearTimeout(streakNewsTimer.current);
+    },
+    []
+  );
 
   const hasShared = state.goals.some((g) => g.share?.code);
 
@@ -395,7 +412,12 @@ export default function App() {
   }, [theme, accent]);
 
   const total = useMemo(() => totalSaved(state.entries), [state.entries]);
-  const streak = useMemo(() => currentStreak(state.entries), [state.entries]);
+  const streakInfo = useMemo(() => streakState(state.entries), [state.entries]);
+  const streak = streakInfo.current;
+  const recapMonth = useMemo(
+    () => recapDue(state.entries, state.recapSeen),
+    [state.entries, state.recapSeen]
+  );
   const pending = useMemo(
     () => pendingAmount(state.entries, state.transfers),
     [state.entries, state.transfers]
@@ -420,21 +442,41 @@ export default function App() {
     [state.entries, state.transfers]
   );
 
-  function addEntry({ amount, note, goalId, emoji, daysAgo = 0 }) {
+  function addEntry({ amount, note, goalId, emoji, daysAgo = 0, repeat = null, habitId = null }) {
     // Dün girmeyi unutan biri seriyi kaybetmesin: saat aynı, gün geriye.
     const at = new Date();
     if (daysAgo > 0) at.setDate(at.getDate() - daysAgo);
+    // Tekrar seçildiyse kural açılır; aynısı zaten varsa onu kullanırız.
+    let ruleId = habitId;
+    if (repeat && !ruleId) {
+      const rule = {
+        id: makeId('h'),
+        amount,
+        note,
+        emoji: emoji ?? null,
+        goalId,
+        schedule: repeat,
+        createdAt: new Date().toISOString(),
+      };
+      const existing = stateRef.current.habits.find((h) => sameHabit(h, rule));
+      ruleId = existing ? existing.id : rule.id;
+      if (!existing) setState((prev) => ({ ...prev, habits: [...prev.habits, rule] }));
+    }
     const entry = {
       id: makeId('e'),
       amount,
       note,
       goalId,
       emoji: emoji ?? null,
+      habitId: ruleId,
       by: state.member?.name ?? '',
       at: at.toISOString(),
     };
     dirty.current = true;
+    const before = streakState(stateRef.current.entries).current;
+    const after = streakState([...stateRef.current.entries, entry]).current;
     setState((prev) => ({ ...prev, entries: [...prev.entries, entry] }));
+    announceStreak(before, after);
     // Paylaşımlı bir hedefe yazıldıysa karşı taraf dakikalarca beklemesin.
     if (goalId && stateRef.current.goals.some((g) => g.id === goalId && g.share?.code)) {
       setPushSoon((n) => n + 1);
@@ -444,6 +486,39 @@ export default function App() {
     tapFeedback();
     clearTimeout(burstTimer.current);
     burstTimer.current = setTimeout(() => setBurst(null), BURST_MS);
+  }
+
+  function announceStreak(before, after) {
+    const milestone = milestoneReached(before, after);
+    const freeze = freezeEarned(before, after);
+    if (!milestone && !freeze) return;
+    setStreakNews({
+      title: `🔥 ${after}-day streak!`,
+      body: freeze ? 'You earned a streak freeze ❄️ — a missed day is covered.' : 'Keep it going.',
+    });
+    clearTimeout(streakNewsTimer.current);
+    streakNewsTimer.current = setTimeout(() => setStreakNews(null), STREAK_NEWS_MS);
+  }
+
+  function logHabit(habit) {
+    addEntry({
+      amount: habit.amount,
+      note: habit.note,
+      emoji: habit.emoji,
+      goalId: habit.goalId,
+      habitId: habit.id,
+    });
+  }
+
+  function skipHabit(id) {
+    setState((prev) => ({ ...prev, habitSkips: { ...prev.habitSkips, [id]: dayKey(new Date()) } }));
+  }
+
+  function removeHabit(id) {
+    setState((prev) => {
+      const { [id]: _gone, ...skips } = prev.habitSkips;
+      return { ...prev, habits: prev.habits.filter((h) => h.id !== id), habitSkips: skips };
+    });
   }
 
   function confirmTransfer(amount) {
@@ -520,6 +595,8 @@ export default function App() {
       ...prev,
       goals: normalizeOrders(prev.goals.filter((g) => g.id !== id)),
       entries: prev.entries.map((e) => (e.goalId === id ? { ...e, goalId: null } : e)),
+      // Bu hedefe giden alışkanlıklar kasaya yönelir, kaybolmaz.
+      habits: prev.habits.map((h) => (h.goalId === id ? { ...h, goalId: null } : h)),
       deleted: markDeleted(prev.deleted, 'goals', id),
     }));
   }
@@ -749,8 +826,14 @@ export default function App() {
               {formatMoney(total, state.currency)}
             </p>
             <div className="hero-meta">
-              <span className={`pill${streak > 0 ? ' pill-live' : ''}`}>
-                {streak > 0 ? `${streak} day streak` : 'No streak yet'}
+              <span
+                className={`pill${streak > 0 ? ' pill-live' : ''}${streakInfo.atRisk ? ' pill-risk' : ''}`}
+              >
+                {streak === 0
+                  ? 'No streak yet'
+                  : streakInfo.atRisk
+                    ? `🔥 ${streak} days · log today to keep it`
+                    : `🔥 ${streak} day streak`}
               </span>
               <span className="pill">
                 {state.entries.length} {state.entries.length === 1 ? 'win' : 'wins'}
@@ -760,6 +843,29 @@ export default function App() {
               ) : null}
             </div>
           </section>
+
+          {recapMonth ? (
+            <RecapCard
+              month={recapMonth}
+              entries={state.entries}
+              goals={state.goals}
+              generalName={state.generalName}
+              currency={state.currency}
+              onDismiss={() => setState((prev) => ({ ...prev, recapSeen: recapMonth }))}
+            />
+          ) : null}
+
+          <HabitsCard
+            habits={state.habits}
+            entries={state.entries}
+            skips={state.habitSkips}
+            goals={state.goals}
+            generalName={state.generalName}
+            currency={state.currency}
+            onLog={logHabit}
+            onSkip={skipHabit}
+            onRemove={removeHabit}
+          />
 
           <EntryForm
             currency={state.currency}
@@ -805,6 +911,8 @@ export default function App() {
 
       {tab === 'goals' ? (
         <div className="panel">
+          <TogetherCard state={state} currency={state.currency} />
+
           <GoalList
             goals={state.goals}
             entries={state.entries}
@@ -834,7 +942,12 @@ export default function App() {
 
       {tab === 'history' ? (
         <div className="panel">
-        <StreakTab entries={state.entries} currency={state.currency}>
+        <StreakTab
+          entries={state.entries}
+          currency={state.currency}
+          goals={state.goals}
+          generalName={state.generalName}
+        >
           <TransferCard
             entries={state.entries}
             transfers={state.transfers}
@@ -883,6 +996,13 @@ export default function App() {
             }))
           }
         />
+      ) : null}
+
+      {streakNews ? (
+        <div className="streak-news" role="status">
+          <p className="streak-news-title">{streakNews.title}</p>
+          <p className="streak-news-body">{streakNews.body}</p>
+        </div>
       ) : null}
 
       {burst ? (

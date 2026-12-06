@@ -47,7 +47,8 @@ describe('uygulama açılışı', () => {
     expect(screen.getByText('Current streak')).toBeTruthy();
     expect(screen.getByText('This week')).toBeTruthy();
     expect(screen.getByText('Recent wins')).toBeTruthy();
-    expect(screen.getByText('Numbers')).toBeTruthy();
+    expect(screen.getByText('All time')).toBeTruthy();
+    expect(screen.getByText('This month')).toBeTruthy();
   });
 
   it('kayıtlı defterle açılır', () => {
@@ -361,10 +362,11 @@ describe('eşin aktivitesi', () => {
     seedShared({ seen: '2026-04-01T00:00:00.000Z' });
     render(<App />);
     fireEvent.click(screen.getByText('Goals'));
-    expect(screen.getByText('You')).toBeTruthy();
-    expect(screen.getByText('Sam')).toBeTruthy();
-    expect(screen.getByText('£100.00')).toBeTruthy();
-    expect(screen.getByText('£200.00')).toBeTruthy();
+    // Hem hedef kartında hem birlikte akışında geçer.
+    expect(screen.getAllByText('You').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Sam').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('£100.00').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('£200.00').length).toBeGreaterThan(0);
   });
 
   it('görülmemiş kayıt varsa rozet çıkar', () => {
@@ -769,12 +771,12 @@ describe('veri silme', () => {
 });
 
 describe('bildirim ayarları', () => {
-  it('varsayılan olarak ikisi de kapalıdır', () => {
+  it('varsayılan olarak hepsi kapalıdır', () => {
     render(<App />);
     fireEvent.click(screen.getByLabelText('Settings'));
     expect(screen.getByText('Reminders')).toBeTruthy();
     const boxes = screen.getAllByRole('checkbox');
-    expect(boxes).toHaveLength(2);
+    expect(boxes).toHaveLength(3);
     expect(boxes.every((b) => !b.checked)).toBe(true);
   });
 
@@ -1258,12 +1260,21 @@ describe('yoğun kullanım', () => {
     expect(after.entries.find((e) => e.note === 'Lunch').amount).toBe(750);
   });
 
-  it('bu ay ve geçen ay ayrı görünür', () => {
+  it('aylık özet aylar arasında gezilir', () => {
+    const old = new Date();
+    old.setMonth(old.getMonth() - 2, 15);
     seed();
+    const s = JSON.parse(window.localStorage.getItem(KEY));
+    s.entries.push({ id: 'old', amount: 900, at: old.toISOString(), note: 'Old win' });
+    window.localStorage.setItem(KEY, JSON.stringify(s));
     render(<App />);
     fireEvent.click(screen.getByText('History'));
     expect(screen.getByText('This month')).toBeTruthy();
-    expect(screen.getByText('Last month')).toBeTruthy();
+    expect(screen.getByLabelText('Next month').disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText('Previous month'));
+    fireEvent.click(screen.getByLabelText('Previous month'));
+    expect(screen.getByText('Logged on 1 of', { exact: false })).toBeTruthy();
+    expect(screen.getByLabelText('Previous month').disabled).toBe(true);
   });
 
   it('plana göre geride olduğunu söyler', () => {
@@ -1320,5 +1331,141 @@ describe('yoğun kullanım', () => {
     expect(after.deleted.entries).toContain('e0');
     expect(after.entries.filter((e) => e.goalId === 'g1')).toHaveLength(1);
     expect(after.entries).toHaveLength(120);
+  });
+});
+
+// Seri, alışkanlık, aylık özet ve birlikte akışı.
+describe('alışkanlıklar ve seri', () => {
+  const KEY = 'ortak-birikim-defteri:v1';
+  const stored = () => JSON.parse(window.localStorage.getItem(KEY));
+  const daysBack = (n, h = 12) => {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    d.setHours(h, 0, 0, 0);
+    return d.toISOString();
+  };
+
+  it('tekrar seçilen kayıt bir alışkanlık açar, ertesi gün tek dokunuşla girilir', () => {
+    render(<App />);
+    fireEvent.click(screen.getByText('Coffee'));
+    fireEvent.click(screen.getByText('Daily'));
+    fireEvent.click(screen.getByText('Save £4.00'));
+
+    const s = stored();
+    expect(s.habits).toHaveLength(1);
+    expect(s.habits[0]).toMatchObject({ note: 'Coffee', amount: 400, schedule: 'daily' });
+    expect(s.entries[0].habitId).toBe(s.habits[0].id);
+    expect(screen.getByText('Your habits')).toBeTruthy();
+    expect(screen.getByText('Done ✓')).toBeTruthy();
+  });
+
+  it('vadesi gelen alışkanlık işaretlenir ya da atlanır', () => {
+    window.localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        habits: [
+          { id: 'h1', amount: 400, note: 'Coffee', emoji: '☕', schedule: 'daily' },
+          { id: 'h2', amount: 300, note: 'Tea', schedule: 'daily' },
+        ],
+      })
+    );
+    render(<App />);
+    expect(screen.getByText('2 to tick off today')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Log Coffee'));
+    fireEvent.click(screen.getByLabelText('Not today: Tea'));
+
+    const s = stored();
+    expect(s.entries).toHaveLength(1);
+    expect(s.entries[0]).toMatchObject({ amount: 400, habitId: 'h1', note: 'Coffee' });
+    expect(Object.keys(s.habitSkips)).toEqual(['h2']);
+    expect(screen.getByText('All done for today')).toBeTruthy();
+  });
+
+  it('aynı alışkanlık iki kez açılmaz', () => {
+    render(<App />);
+    for (let i = 0; i < 2; i += 1) {
+      fireEvent.click(screen.getByText('Coffee'));
+      fireEvent.click(screen.getByText('Weekdays'));
+      fireEvent.click(screen.getByText('Save £4.00'));
+    }
+    expect(stored().habits).toHaveLength(1);
+  });
+
+  it('yedinci gün dondurma kazandırır ve kutlanır', () => {
+    const entries = Array.from({ length: 6 }, (_, i) => ({
+      id: `e${i}`,
+      amount: 100,
+      at: daysBack(i + 1),
+    }));
+    window.localStorage.setItem(KEY, JSON.stringify({ entries }));
+    render(<App />);
+    fireEvent.change(screen.getByLabelText('Amount saved'), { target: { value: '2' } });
+    fireEvent.click(screen.getByText('Save £2.00'));
+    expect(screen.getByText('🔥 7-day streak!')).toBeTruthy();
+    expect(screen.getByText(/You earned a streak freeze/)).toBeTruthy();
+
+    fireEvent.click(screen.getByText('History'));
+    expect(screen.getByLabelText('1 streak freezes')).toBeTruthy();
+  });
+
+  it('kaçırılan gün dondurmayla kapanır', () => {
+    // 2..8 gün önce kesintisiz, dün boş.
+    const entries = Array.from({ length: 7 }, (_, i) => ({
+      id: `e${i}`,
+      amount: 100,
+      at: daysBack(i + 2),
+    }));
+    window.localStorage.setItem(KEY, JSON.stringify({ entries }));
+    render(<App />);
+    expect(screen.getByText(/7 day/)).toBeTruthy();
+  });
+
+  it('ayın ilk haftasında geçen ayın özeti bir kez çıkar', () => {
+    const now = new Date();
+    const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 10, 12).toISOString();
+    window.localStorage.setItem(
+      KEY,
+      JSON.stringify({ entries: [{ id: 'e1', amount: 2500, at: lastMonth, note: 'Takeaway' }] })
+    );
+    render(<App />);
+    const title = screen.queryByText(/^Your .* 🗓️$/);
+    if (now.getDate() > 7) {
+      expect(title).toBeNull();
+      return;
+    }
+    expect(title).toBeTruthy();
+    fireEvent.click(screen.getByText('Got it'));
+    expect(screen.queryByText(/^Your .* 🗓️$/)).toBeNull();
+    expect(stored().recapSeen).toMatch(/^\d{4}-\d{2}$/);
+  });
+
+  it('birlikte akışı eşin kayıtlarını ve hedefe ulaşmayı gösterir', () => {
+    window.localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        member: { id: 'm1', name: 'Ada' },
+        goals: [
+          {
+            id: 'g1',
+            name: 'Sofa',
+            emoji: '🛋️',
+            target: 1000,
+            order: 0,
+            createdAt: '2026-01-01T00:00:00Z',
+            share: { code: 'ABCD1234EFGH' },
+          },
+        ],
+        entries: [
+          { id: 'e1', amount: 600, goalId: 'g1', at: daysBack(0, 9), by: 'Ada' },
+          { id: 'e2', amount: 500, goalId: 'g1', at: daysBack(0, 10), by: 'Sam', note: 'No taxi' },
+        ],
+      })
+    );
+    render(<App />);
+    fireEvent.click(screen.getByText('Goals'));
+    expect(screen.getByText('Together')).toBeTruthy();
+    expect(screen.getByText('🤝 1-day streak together')).toBeTruthy();
+    expect(screen.getByText(/filled/)).toBeTruthy();
+    expect(screen.getByText(/· No taxi/)).toBeTruthy();
   });
 });

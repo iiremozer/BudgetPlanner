@@ -10,14 +10,19 @@ import { formatMoney } from './money.js';
 import { pendingAmount, daysWaiting, shouldPrompt } from './transfers.js';
 import { totalSaved } from './savings.js';
 import { dayKey } from './savings.js';
+import { streakState } from './streaks.js';
 
 export const NOTIFICATION_IDS = {
   transfer: 1,
   weekly: 2,
+  streak: 3,
 };
 
+/** Seri hatırlatmasının saati. */
+export const STREAK_REMINDER_HOUR = 20;
+
 export function defaultNotificationSettings() {
-  return { transfers: false, weekly: false };
+  return { transfers: false, weekly: false, streak: false };
 }
 
 export function cleanNotificationSettings(raw) {
@@ -26,6 +31,7 @@ export function cleanNotificationSettings(raw) {
   return {
     transfers: raw.transfers === true,
     weekly: raw.weekly === true,
+    streak: raw.streak === true,
   };
 }
 
@@ -89,6 +95,28 @@ export function planNotifications(state, now = new Date()) {
           : 'Nothing logged this week. One skipped coffee is a start.',
       at: nextWeekday(now, 0, 18),
     });
+  }
+
+  // Seri hatırlatması: bugün yazıldıysa yarın akşama, yazılmadıysa bu
+  // akşama kurulur. Kayıt girildiğinde plan baştan kurulduğu için gereksiz
+  // olanı kendiliğinden iptal olur.
+  if (settings.streak) {
+    const s = streakState(entries, now);
+    const at = new Date(now instanceof Date ? now.getTime() : now);
+    at.setHours(STREAK_REMINDER_HOUR, 0, 0, 0);
+    if (s.loggedToday) at.setDate(at.getDate() + 1);
+    // Saat geçtiyse ve bugün yazılmadıysa geç kalmış bir hatırlatma kurmuyoruz.
+    if (s.current > 0 && at > now) {
+      plan.push({
+        id: NOTIFICATION_IDS.streak,
+        title: `Keep your ${s.current}-day streak`,
+        body:
+          s.freezes > 0
+            ? 'Nothing logged yet today. A freeze would cover it, but why spend one?'
+            : 'Nothing logged yet today. One skipped coffee keeps it going.',
+        at,
+      });
+    }
   }
 
   return plan;

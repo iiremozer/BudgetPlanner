@@ -4,6 +4,7 @@ import { emptyDeleted } from './sync.js';
 import { isColorId, colorForEmoji, isAccentId, DEFAULT_ACCENT, isTheme } from './colors.js';
 import { cleanBankLink } from './banklink.js';
 import { cleanNotificationSettings, defaultNotificationSettings } from './notifications.js';
+import { cleanHabit, cleanHabitSkips } from './habits.js';
 
 export const STORAGE_KEY = 'ortak-birikim-defteri:v1';
 
@@ -31,6 +32,9 @@ export function defaultState() {
     theme: 'system',
     accent: DEFAULT_ACCENT,
     notifications: defaultNotificationSettings(),
+    habits: [],
+    habitSkips: {},
+    recapSeen: null,
   };
 }
 
@@ -137,6 +141,8 @@ function cleanEntry(raw, goalIds) {
     at,
     goalId,
     emoji: typeof raw.emoji === 'string' && raw.emoji ? raw.emoji : null,
+    // Tekrarlayan bir kuraldan girildiyse o kuralın kimliği.
+    habitId: typeof raw.habitId === 'string' && raw.habitId ? raw.habitId : null,
     by: typeof raw.by === 'string' ? raw.by.trim().slice(0, 24) : '',
     note: typeof raw.note === 'string' ? raw.note.trim() : '',
   };
@@ -187,6 +193,12 @@ export function normalizeState(raw) {
     theme: isTheme(raw.theme) ? raw.theme : 'system',
     accent: isAccentId(raw.accent) ? raw.accent : DEFAULT_ACCENT,
     notifications: cleanNotificationSettings(raw.notifications),
+    // Alışkanlıklar ve özetin görüldüğü ay cihaza özel; paylaşıma girmez.
+    habits: Array.isArray(raw.habits)
+      ? raw.habits.map((h) => cleanHabit(h, goalIds)).filter(Boolean)
+      : [],
+    habitSkips: cleanHabitSkips(raw.habitSkips),
+    recapSeen: typeof raw.recapSeen === 'string' && /^\d{4}-\d{2}$/.test(raw.recapSeen) ? raw.recapSeen : null,
   };
 }
 

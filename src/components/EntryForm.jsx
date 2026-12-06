@@ -4,6 +4,13 @@ import { PRESETS, presetAmount } from '../lib/presets.js';
 import { sortGoals, primaryGoal } from '../lib/goals.js';
 import { colorOf } from '../lib/colors.js';
 
+const REPEATS = [
+  { id: null, label: 'Once' },
+  { id: 'daily', label: 'Daily' },
+  { id: 'weekdays', label: 'Weekdays' },
+  { id: 'weekends', label: 'Weekends' },
+];
+
 export default function EntryForm({ currency, goals, entries, generalName, onAdd }) {
   const [note, setNote] = useState('');
   const [amount, setAmount] = useState('');
@@ -12,6 +19,8 @@ export default function EntryForm({ currency, goals, entries, generalName, onAdd
   const [error, setError] = useState('');
   const [touchedGoal, setTouchedGoal] = useState(false);
   const [daysAgo, setDaysAgo] = useState(0);
+  // Tekrar seçilirse kayıt girilir ve bir alışkanlık kuralı da açılır.
+  const [repeat, setRepeat] = useState(null);
 
   const ordered = sortGoals(goals);
   const suggested = primaryGoal(goals, entries);
@@ -47,12 +56,20 @@ export default function EntryForm({ currency, goals, entries, generalName, onAdd
       return;
     }
     const preset = PRESETS.find((p) => p.id === picked);
-    onAdd({ amount: parsed, note: note.trim(), emoji: preset ? preset.emoji : null, goalId, daysAgo });
+    onAdd({
+      amount: parsed,
+      note: note.trim(),
+      emoji: preset ? preset.emoji : null,
+      goalId,
+      daysAgo,
+      repeat,
+    });
     setNote('');
     setAmount('');
     setPicked(null);
     setError('');
     setDaysAgo(0);
+    setRepeat(null);
     // Seçilen hedef bir sonraki kayıtta da kalır: aynı hedefe art arda
     // yazan biri her seferinde yeniden seçmek zorunda kalmasın.
   }
@@ -166,6 +183,26 @@ export default function EntryForm({ currency, goals, entries, generalName, onAdd
               Yesterday
             </button>
           </div>
+        </div>
+
+        <div>
+          <span className="field-label">Repeat</span>
+          <div className="segmented segmented-4" role="group" aria-label="Repeat">
+            {REPEATS.map((r) => (
+              <button
+                key={r.label}
+                type="button"
+                className="segment"
+                aria-pressed={repeat === r.id}
+                onClick={() => setRepeat(r.id)}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+          {repeat ? (
+            <p className="preview">It will show up under Your habits for a one-tap tick.</p>
+          ) : null}
         </div>
 
         {error ? <p className="error">{error}</p> : null}

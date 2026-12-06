@@ -13,19 +13,20 @@ const entry = (id, amount, when) => ({ id, amount, at: when.toISOString(), goalI
 
 describe('cleanNotificationSettings', () => {
   it('varsayılan olarak ikisi de kapalıdır', () => {
-    expect(defaultNotificationSettings()).toEqual({ transfers: false, weekly: false });
-    expect(cleanNotificationSettings(undefined)).toEqual({ transfers: false, weekly: false });
+    expect(defaultNotificationSettings()).toEqual({ transfers: false, weekly: false, streak: false });
+    expect(cleanNotificationSettings(undefined)).toEqual({ transfers: false, weekly: false, streak: false });
   });
 
   it('yalnızca gerçek true değerini açar', () => {
     expect(cleanNotificationSettings({ transfers: true, weekly: 'evet' })).toEqual({
       transfers: true,
       weekly: false,
+      streak: false,
     });
   });
 
   it('bozuk girdide varsayılana düşer', () => {
-    expect(cleanNotificationSettings('çöp')).toEqual({ transfers: false, weekly: false });
+    expect(cleanNotificationSettings('çöp')).toEqual({ transfers: false, weekly: false, streak: false });
   });
 });
 
@@ -161,5 +162,36 @@ describe('planNotifications', () => {
     for (const item of planNotifications(state, now)) {
       expect(item.at.getTime()).toBeGreaterThan(now.getTime());
     }
+  });
+});
+
+describe('seri hatırlatması', () => {
+  const run = (to) =>
+    Array.from({ length: to }, (_, i) => entry(`s${i}`, 100, at(2026, 3, i + 1)));
+  const plan = (entries, now) =>
+    planNotifications({ notifications: { streak: true }, entries }, now).filter(
+      (n) => n.id === NOTIFICATION_IDS.streak
+    );
+
+  it('bugün yazılmadıysa bu akşam sekizde', () => {
+    const [n] = plan(run(5), at(2026, 3, 6, 9));
+    expect(n.at).toEqual(at(2026, 3, 6, 20));
+    expect(n.title).toBe('Keep your 5-day streak');
+  });
+
+  it('bugün yazıldıysa yarın akşama', () => {
+    const [n] = plan(run(6), at(2026, 3, 6, 9));
+    expect(n.at).toEqual(at(2026, 3, 7, 20));
+  });
+
+  it('saat geçti ve yazılmadıysa kurulmaz; seri yoksa da kurulmaz', () => {
+    expect(plan(run(5), at(2026, 3, 6, 21))).toEqual([]);
+    expect(plan([], at(2026, 3, 6, 9))).toEqual([]);
+  });
+
+  it('kapalıysa kurulmaz', () => {
+    expect(
+      planNotifications({ notifications: { streak: false }, entries: run(5) }, at(2026, 3, 6, 9))
+    ).toEqual([]);
   });
 });
