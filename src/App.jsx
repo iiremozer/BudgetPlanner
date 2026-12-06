@@ -13,7 +13,7 @@ import RecapCard from './components/RecapCard.jsx';
 import TogetherCard from './components/TogetherCard.jsx';
 import { loadState, saveState, makeId, defaultState, normalizeState } from './lib/storage.js';
 import { totalSaved, dayKey } from './lib/savings.js';
-import { streakState, milestoneReached, freezeEarned } from './lib/streaks.js';
+import { streakState, milestoneReached, freezeEarned, AT_RISK_HOUR } from './lib/streaks.js';
 import { sameHabit } from './lib/habits.js';
 import { recapDue } from './lib/monthly.js';
 import { formatMoney } from './lib/money.js';
@@ -40,6 +40,13 @@ import { readBook, writeBook, deleteBook, isRemoteConfigured } from './lib/remot
 const BURST_MS = 1050;
 /** Seri eşiği kutlamasının ekranda kaldığı süre. */
 const STREAK_NEWS_MS = 3200;
+/** "Geri al" şeritlerinin ekranda kaldığı süre. */
+const UNDO_MS = 8000;
+
+/** Gün ve "akşam mı" bilgisi: değiştiğinde günlük hesaplar yeniden yapılır. */
+function clockKey(now = new Date()) {
+  return `${dayKey(now)}|${now.getHours() >= AT_RISK_HOUR ? 'evening' : 'day'}`;
+}
 
 // Eşitleme sıklığı. Eşitlemenin kendisi de state'i değiştirdiği için
 // "her değişiklikte eşitle" kurmak sonsuz döngü yaratır. Bunun yerine:
@@ -79,6 +86,9 @@ export default function App() {
   const [pullDistance, setPullDistance] = useState(0);
   const [tab, setTab] = useState('save');
   const [justAdded, setJustAdded] = useState(null);
+  // Uygulama gece açık kalıp sabah öne gelince "bugün" değişir; seri,
+  // alışkanlıklar ve aylık özet bunu ancak yeniden çizilince görür.
+  const [clock, setClock] = useState(() => clockKey());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [notice, setNotice] = useState(null);
   // "7 günlük seri!" gibi kısa kutlama; kendiliğinden kaybolur.
@@ -136,6 +146,26 @@ export default function App() {
     },
     []
   );
+
+  useEffect(() => {
+    const tick = () => setClock(clockKey());
+    const id = setInterval(tick, 60_000);
+    window.addEventListener('focus', tick);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', tick);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, []);
+
+  // "Geri al" sonsuza kadar durmasın: saatler sonra yanlışlıkla dokunulup
+  // eski bir kayıt silinmesin.
+  useEffect(() => {
+    if (!justAdded) return undefined;
+    const id = setTimeout(() => setJustAdded(null), UNDO_MS);
+    return () => clearTimeout(id);
+  }, [justAdded]);
 
   const hasShared = state.goals.some((g) => g.share?.code);
 
@@ -412,11 +442,12 @@ export default function App() {
   }, [theme, accent]);
 
   const total = useMemo(() => totalSaved(state.entries), [state.entries]);
-  const streakInfo = useMemo(() => streakState(state.entries), [state.entries]);
+  // clock: gün dönünce yeniden hesaplansın.
+  const streakInfo = useMemo(() => streakState(state.entries), [state.entries, clock]);
   const streak = streakInfo.current;
   const recapMonth = useMemo(
     () => recapDue(state.entries, state.recapSeen),
-    [state.entries, state.recapSeen]
+    [state.entries, state.recapSeen, clock]
   );
   const pending = useMemo(
     () => pendingAmount(state.entries, state.transfers),

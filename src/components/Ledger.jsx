@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { groupEntriesByDay } from '../lib/savings.js';
 import { formatMoney, parseAmount } from '../lib/money.js';
 import { formatDayLabel, formatTime } from '../lib/dates.js';
@@ -23,6 +23,11 @@ export default function Ledger({
   const [limit, setLimit] = useState(PAGE);
   // Çarpı tek dokunuşla siliyor; yanlışlıkla silineni geri almak için.
   const [removed, setRemoved] = useState(null);
+  useEffect(() => {
+    if (!removed) return undefined;
+    const id = setTimeout(() => setRemoved(null), 8000);
+    return () => clearTimeout(id);
+  }, [removed]);
   // Düzenlenen kaydın kimliği ve taslak alanlar.
   const [editing, setEditing] = useState(null);
   const [draftAmount, setDraftAmount] = useState('');

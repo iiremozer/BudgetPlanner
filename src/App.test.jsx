@@ -4,7 +4,7 @@
 // çizim sırasında patlayan bir bileşen buradan geçemez — derleyici bu tür
 // hataları yakalamıyor.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import App from './App.jsx';
 
 beforeEach(() => {
@@ -1467,5 +1467,38 @@ describe('alışkanlıklar ve seri', () => {
     expect(screen.getByText('🤝 1-day streak together')).toBeTruthy();
     expect(screen.getByText(/filled/)).toBeTruthy();
     expect(screen.getByText(/· No taxi/)).toBeTruthy();
+  });
+});
+
+describe('kendiliğinden kaybolanlar ve gün dönümü', () => {
+  const KEY = 'ortak-birikim-defteri:v1';
+  afterEach(() => vi.useRealTimers());
+
+  it('"Geri al" şeridi birkaç saniye sonra kaybolur', () => {
+    vi.useFakeTimers();
+    render(<App />);
+    fireEvent.change(screen.getByLabelText('Amount saved'), { target: { value: '3' } });
+    fireEvent.click(screen.getByText('Save £3.00'));
+    expect(screen.getByText(/^Added/)).toBeTruthy();
+    act(() => vi.advanceTimersByTime(9000));
+    expect(screen.queryByText(/^Added/)).toBeNull();
+  });
+
+  it('gece açık kalan uygulama sabah alışkanlığı yeniden "yapılacak" gösterir', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 9, 23, 58));
+    window.localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        habits: [{ id: 'h1', amount: 400, note: 'Coffee', schedule: 'daily' }],
+        entries: [
+          { id: 'e1', amount: 400, note: 'Coffee', habitId: 'h1', at: new Date(2026, 10, 9, 9).toISOString() },
+        ],
+      })
+    );
+    render(<App />);
+    expect(screen.getByText('All done for today')).toBeTruthy();
+    act(() => vi.advanceTimersByTime(3 * 60_000));
+    expect(screen.getByText('1 to tick off today')).toBeTruthy();
   });
 });

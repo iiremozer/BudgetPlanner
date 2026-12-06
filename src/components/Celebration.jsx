@@ -24,7 +24,7 @@ export default function Celebration({ goal, entries, currency, myName, onClose }
   }
 
   return (
-    <div className="celebrate" style={{ '--tone': tone.base, '--tone-tint': tone.tint }}>
+    <div className="celebrate" style={{ '--tone': tone.base, '--tone-tint': tone.tint, '--tone-tint-dark': tone.tintDark }}>
       <div className="confetti" aria-hidden="true">
         {CONFETTI.map((i) => (
           <span

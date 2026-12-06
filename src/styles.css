@@ -1252,7 +1252,10 @@ select {
   font-weight: 650;
 }
 
-.goal-badge-new {
+.goal-badge-new,
+.goal-tinted .goal-badge-new {
+  /* Renkli kartta .goal-tinted .goal-badge daha özgül; onu da ezmezsek
+     beyaz yazı soluk zemine düşüp okunmuyordu. */
   background: var(--mint);
   color: #fff;
 }
@@ -1282,6 +1285,11 @@ select {
   padding-right: calc(20px + env(safe-area-inset-right));
   background: linear-gradient(180deg, var(--tone-tint), var(--canvas) 55%);
   animation: fade-in 0.35s ease both;
+}
+
+/* Koyu temada açık renkli üst kısım beyaz başlığı yutuyordu. */
+[data-theme='dark'] .celebrate {
+  background: linear-gradient(180deg, var(--tone-tint-dark), var(--canvas) 55%);
 }
 
 .celebrate-inner {
