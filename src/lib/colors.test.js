@@ -113,20 +113,20 @@ describe('tema', () => {
 describe('accentRoles', () => {
   const pine = accentOf('pine');
 
-  it('açık temada geniş yüzey koyu, yazı beyazdır', () => {
-    const r = accentRoles(pine, 'light');
-    expect(r.surface).toBe(pine.base);
-    expect(r.onSurface).toBe('#ffffff');
-    expect(r.onFill).toBe('#ffffff');
+  it('her vurgu rengi her iki temada her rolde 4.5:1 tutar', () => {
+    for (const a of ACCENTS) {
+      for (const theme of ['light', 'dark']) {
+        const r = accentRoles(a, theme);
+        expect(contrastRatio(r.heroInk, r.surface)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(r.heroInk, r.heroPill)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(r.heroFigure, r.surface)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(r.onFill, r.fill)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 
-  it('koyu temada dokunulabilir zemin parlar, yazı koyulaşır', () => {
-    const r = accentRoles(pine, 'dark');
-    expect(r.fill).toBe(pine.soft);
-    expect(r.onFill).not.toBe('#ffffff');
-  });
-
-  it('koyu temada geniş yüzey base değil, ayrı bir ton kullanır', () => {
+  it('açık temada üst blok rengin açık tonu, koyu temada ayrı koyu ton', () => {
+    expect(contrastRatio('#ffffff', accentRoles(pine, 'light').surface)).toBeLessThan(1.3);
     expect(accentRoles(pine, 'dark').surface).toBe(pine.surface);
   });
 

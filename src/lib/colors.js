@@ -29,7 +29,7 @@ export const SLATE = {
 //   surface — koyu temada geniş yüzey. Zeminden açık ve rengi belli olacak
 //             kadar tonlu; base'i koyu temada kullanmak her şeyi çamura çeviriyor.
 export const ACCENTS = [
-  { id: 'red',   name: 'Red',   base: '#8e1c24', soft: '#f28b8b', surface: '#4a1c20' },
+  { id: 'red',   name: 'Berry', base: '#9c4655', soft: '#eba3ad', surface: '#3a262b' },
   { id: 'pine',  name: 'Pine',  base: '#1e3a34', soft: '#7cc4af', surface: '#1b3a33' },
   { id: 'navy',  name: 'Navy',  base: '#1f3350', soft: '#8ab4ea', surface: '#1d3151' },
   { id: 'plum',  name: 'Plum',  base: '#452a46', soft: '#d09dd4', surface: '#3d2740' },
@@ -38,18 +38,43 @@ export const ACCENTS = [
   { id: 'olive', name: 'Olive', base: '#3a3f22', soft: '#c3cd83', surface: '#343a20' },
 ];
 
-/** Bir vurgu renginin o temadaki rolleri. */
+/** İki hex rengi karıştırır; a = 0 ilki, 1 ikincisi. */
+function mixHex(a, b, amount) {
+  const x = toRgb(a);
+  const y = toRgb(b);
+  return toHex(x.map((c, i) => c * (1 - amount) + y[i] * amount));
+}
+
+/**
+ * Bir vurgu renginin o temadaki rolleri. Hepsi zeminine karşı en az 4.5:1.
+ *
+ * Üst blok (hero) yumuşak: açık temada rengin çok açık bir tonu üstünde
+ * koyu yazı, koyu temada koyu tonlu zemin üstünde pastel yazı. Sarı yazı yok;
+ * öne çıkan sayı vurgu renginin kendisi.
+ */
 export function accentRoles(accent, theme) {
-  const dark = theme === 'dark';
+  if (theme === 'dark') {
+    const surface = accent.surface;
+    return {
+      surface,
+      heroInk: readableOn(mixHex(accent.soft, '#d0d0d0', 0.6), [surface], 'dark', 4.6),
+      heroFigure: readableOn(accent.soft, [surface], 'dark', 6),
+      heroPill: mixHex(surface, '#ffffff', 0.08),
+      fill: accent.soft,
+      onFill: '#1d1416',
+      bright: readableOn(accent.soft, ['#1d1a1c', '#151314'], 'dark', 4.6),
+    };
+  }
+  const surface = mixHex(accent.base, '#ffffff', 0.88);
+  const heroPill = mixHex(accent.base, '#ffffff', 0.78);
   return {
-    // Geniş yüzey ve üstündeki yazı
-    surface: dark ? accent.surface : accent.base,
-    onSurface: '#ffffff',
-    // Dokunulabilir öğeler: koyu temada parlak zemin + koyu yazı okunaklı olan
-    fill: dark ? accent.soft : accent.base,
-    onFill: dark ? '#10151a' : '#ffffff',
-    // Vurgu metni ve kenarlıklar
-    bright: dark ? accent.soft : accent.base,
+    surface,
+    heroInk: readableOn(mixHex(accent.base, '#6b6b6b', 0.55), [surface, heroPill], 'light', 4.6),
+    heroFigure: readableOn(accent.base, [surface], 'light', 5.5),
+    heroPill,
+    fill: readableOn(accent.base, ['#ffffff'], 'light', 4.6),
+    onFill: '#ffffff',
+    bright: readableOn(accent.base, ['#ffffff', '#fbf8f6'], 'light', 4.6),
   };
 }
 
@@ -192,8 +217,8 @@ export function filledWith(color) {
 /** Hedef renginin kartında ve beyaz zeminde yazı olarak kullanılacak tonu. */
 export function inkFor(color, theme = 'light') {
   return theme === 'dark'
-    ? readableOn(color.light ?? color.base, [color.tintDark, '#1b1f23', '#121518'], 'dark')
-    : readableOn(color.dark ?? color.base, [color.tint, '#ffffff', '#fffcf7'], 'light');
+    ? readableOn(color.light ?? color.base, [color.tintDark, '#1d1a1c', '#151314'], 'dark')
+    : readableOn(color.dark ?? color.base, [color.tint, '#ffffff', '#fbf8f6'], 'light');
 }
 
 const pct = (v) => `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`;

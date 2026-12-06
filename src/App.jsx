@@ -435,8 +435,13 @@ export default function App() {
     const root = document.documentElement;
     const roles = accentRoles(accent, theme);
     root.dataset.theme = theme;
-    root.style.setProperty('--pine', roles.surface);
-    root.style.setProperty('--on-pine', roles.onSurface);
+    root.style.setProperty('--hero', roles.surface);
+    root.style.setProperty('--hero-ink', roles.heroInk);
+    root.style.setProperty('--hero-figure', roles.heroFigure);
+    root.style.setProperty('--hero-pill', roles.heroPill);
+    // --pine eski adı: güçlü vurgu (odak çizgisi, seçili öğe) artık dolgu rengi.
+    root.style.setProperty('--pine', roles.fill);
+    root.style.setProperty('--on-pine', roles.onFill);
     root.style.setProperty('--fill', roles.fill);
     root.style.setProperty('--on-fill', roles.onFill);
     root.style.setProperty('--accent', roles.bright);

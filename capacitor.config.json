@@ -11,12 +11,12 @@
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_icon",
-      "iconColor": "#8e1c24"
+      "iconColor": "#9c4655"
     },
     "StatusBar": {
       "overlaysWebView": false,
       "style": "LIGHT",
-      "backgroundColor": "#fffcf7"
+      "backgroundColor": "#fbf8f6"
     },
     "SplashScreen": {
       "launchAutoHide": true,

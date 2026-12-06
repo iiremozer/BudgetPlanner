@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#fffcf7",
-  "theme_color": "#8e1c24",
+  "background_color": "#fbf8f6",
+  "theme_color": "#f3e9eb",
   "icons": [
     {
       "src": "./defter-192.png",

@@ -159,7 +159,7 @@ export async function applyNotificationPlan(plan = []) {
 // Sayfanın zemin rengi; durum çubuğu artık içeriğin üstüne binmediği için
 // o şerit de bu renkle boyanıyor, yoksa ekranın tepesinde yabancı bir bant
 // kalıyor.
-const CANVAS = { light: '#fffcf7', dark: '#121518' };
+const CANVAS = { light: '#fbf8f6', dark: '#151314' };
 
 /**
  * Durum çubuğu: alanı iOS'un kendisi ayırıyor (üste binmiyor), zemini

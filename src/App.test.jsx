@@ -6,6 +6,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import App from './App.jsx';
+import { contrastRatio } from './lib/colors.js';
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -815,31 +816,31 @@ describe('sekme çubuğu', () => {
 });
 
 describe('vurgu rolleri', () => {
-  it('koyu temada dolgu rengi açık, üstündeki yazı koyu olur', () => {
+  const prop = (name) => document.documentElement.style.getPropertyValue(name);
+
+  it('koyu temada dolgu açık, üstündeki yazı koyu ve okunaklı', () => {
     render(<App />);
     fireEvent.click(screen.getByLabelText('Settings'));
     fireEvent.click(screen.getByText('Dark'));
-
-    const style = document.documentElement.style;
-    expect(style.getPropertyValue('--fill')).toBe('#f28b8b');
-    expect(style.getPropertyValue('--on-fill')).toBe('#10151a');
+    expect(prop('--fill')).toBe('#eba3ad');
+    expect(contrastRatio(prop('--on-fill'), prop('--fill'))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('açık temada dolgu koyu, yazı beyazdır', () => {
+  it('açık temada dolgu koyu, yazı beyaz ve okunaklı', () => {
     render(<App />);
     fireEvent.click(screen.getByLabelText('Settings'));
     fireEvent.click(screen.getByText('Light'));
-
-    const style = document.documentElement.style;
-    expect(style.getPropertyValue('--fill')).toBe('#8e1c24');
-    expect(style.getPropertyValue('--on-fill')).toBe('#ffffff');
+    expect(prop('--on-fill')).toBe('#ffffff');
+    expect(contrastRatio('#ffffff', prop('--fill'))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('koyu temada geniş yüzey ayrı bir ton kullanır', () => {
+  it('üst blok yumuşak: açık zemin, koyu yazı; sarı yok', () => {
     render(<App />);
     fireEvent.click(screen.getByLabelText('Settings'));
-    fireEvent.click(screen.getByText('Dark'));
-    expect(document.documentElement.style.getPropertyValue('--pine')).toBe('#4a1c20');
+    fireEvent.click(screen.getByText('Light'));
+    expect(contrastRatio(prop('--hero-figure'), prop('--hero'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(prop('--hero-ink'), prop('--hero'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#ffffff', prop('--hero'))).toBeLessThan(1.3); // açık bir ton
   });
 });
 

@@ -26,7 +26,7 @@ export default function Contributors({ entries, goalId, currency, myName, seenAt
   return (
     <div className="contrib">
       {fresh.length > 0 ? (
-        <p className="contrib-new" style={{ background: tone?.tint, color: tone?.ink ?? tone?.dark }}>
+        <p className="contrib-new" style={{ background: tone?.tint, color: 'var(--ink)' }}>
           {fresh.length === 1
             ? `${fresh[0].by || 'Someone'} added ${formatMoney(fresh[0].amount, currency)}`
             : `${fresh.length} new wins from ${[...new Set(fresh.map((e) => e.by || 'Someone'))].join(' and ')}`}
