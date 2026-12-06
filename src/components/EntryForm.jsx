@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { parseAmount, formatMoney } from '../lib/money.js';
 import { PRESETS, presetAmount } from '../lib/presets.js';
 import { sortGoals, primaryGoal } from '../lib/goals.js';
-import { colorOf } from '../lib/colors.js';
+import { colorOf, filledWith } from '../lib/colors.js';
 
 const REPEATS = [
   { id: null, label: 'Once' },
@@ -129,7 +129,10 @@ export default function EntryForm({ currency, goals, entries, generalName, onAdd
                   setGoalId(goal.id);
                   setTouchedGoal(true);
                 }}
-                style={{ '--tone': colorOf(goal.color).base }}
+                style={{
+                  '--tone': filledWith(colorOf(goal.color).base).bg,
+                  '--on-tone': filledWith(colorOf(goal.color).base).fg,
+                }}
               >
                 {goal.emoji} {goal.name}
               </button>

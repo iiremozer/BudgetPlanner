@@ -14,6 +14,7 @@ import {
   colorOf,
   colorForEmoji,
   tintFor,
+  inkFor,
   nextColor,
   isHexColor,
 } from '../lib/colors.js';
@@ -290,7 +291,11 @@ export default function GoalList({
             onPointerMove={(e) => dragMove(e, order)}
             onPointerUp={dragEnd}
             onPointerCancel={dragEnd}
-            style={{ '--tone': tone.base, '--tone-tint': tintFor(tone, theme) }}
+            style={{
+              '--tone': tone.base,
+              '--tone-tint': tintFor(tone, theme),
+              '--tone-ink': inkFor(tone, theme),
+            }}
           >
             <Jar
               ratio={p.ratio}
@@ -343,7 +348,7 @@ export default function GoalList({
                   currency={currency}
                   myName={memberName}
                   seenAt={seen?.[goal.id]}
-                  tone={{ ...tone, tint: tintFor(tone, theme) }}
+                  tone={{ ...tone, tint: tintFor(tone, theme), ink: inkFor(tone, theme) }}
                 />
               ) : null}
 

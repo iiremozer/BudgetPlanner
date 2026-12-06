@@ -5,7 +5,8 @@
   --surface-2: #f6f4f0;
   --surface-3: #f4f2ee;
   --ink: #171a21;
-  --muted: #767e8e;
+  /* Metin renkleri beyaz ve krem zeminde en az 4.5:1 (WCAG AA). */
+  --muted: #656c7a;
   --line: #ebe7df;
   --pine: #8e1c24;
   --pine-soft: #a8323a;
@@ -13,8 +14,10 @@
   --fill: #8e1c24;
   --on-fill: #ffffff;
   --accent: #8e1c24;
-  --honey: #e0a42e;
-  --mint: #2f8f6f;
+  --honey: #f0bc55;
+  /* Altın renk açık zeminde yazı olarak okunmuyor (2:1); yazıda bu kullanılır. */
+  --honey-ink: #8d671d;
+  --mint: #287a5e;
   --danger: #b4442f;
   --jar-glass: #f7f5f0;
   --jar-lid: #ddd8cc;
@@ -35,6 +38,7 @@
   --line: #2e353b;
   --on-pine: #ffffff;
   --honey: #f0bc55;
+  --honey-ink: #f0bc55;
   --mint: #55c49f;
   --fill: #f28b8b;
   --on-fill: #10151a;
@@ -152,7 +156,7 @@ select {
   font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .hero-amount {
@@ -186,8 +190,8 @@ select {
 }
 
 .pill-live {
-  background: rgba(224, 164, 46, 0.18);
-  color: var(--honey);
+  background: rgba(240, 188, 85, 0.2);
+  color: #ffdc96;
 }
 
 /* ---------- cards ---------- */
@@ -862,7 +866,7 @@ select {
 }
 
 .goal-amount {
-  color: var(--tone);
+  color: var(--tone-ink, var(--tone));
 }
 
 .goal-tinted .goal-badge {
@@ -926,7 +930,7 @@ select {
 .chip[aria-pressed='true'] {
   background: var(--tone, var(--fill));
   border-color: var(--tone, var(--fill));
-  color: var(--on-fill);
+  color: var(--on-tone, var(--on-fill));
 }
 
 .row-icon {
@@ -998,7 +1002,7 @@ select {
   display: grid;
   place-items: center;
   background: var(--honey);
-  color: var(--pine);
+  color: #4a0e13;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
@@ -1146,11 +1150,11 @@ select {
   font-size: 32px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--honey);
+  color: var(--honey-ink);
 }
 
 .transfer-due .transfer-amount {
-  color: #b8811a;
+  color: var(--honey-ink);
 }
 
 .transfer-clear {
@@ -1290,6 +1294,7 @@ select {
 /* Koyu temada açık renkli üst kısım beyaz başlığı yutuyordu. */
 [data-theme='dark'] .celebrate {
   background: linear-gradient(180deg, var(--tone-tint-dark), var(--canvas) 55%);
+  --tone-ink: var(--tone-ink-dark);
 }
 
 .celebrate-inner {
@@ -1304,7 +1309,7 @@ select {
   font-size: 13px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--tone);
+  color: var(--tone-ink, var(--tone));
   font-weight: 650;
 }
 
@@ -1325,7 +1330,7 @@ select {
   font-size: 40px;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: var(--tone);
+  color: var(--tone-ink, var(--tone));
 }
 
 .celebrate-line {
@@ -2062,7 +2067,7 @@ textarea,
 }
 
 .habit-run {
-  color: var(--honey);
+  color: var(--honey-ink);
   font-weight: 600;
 }
 
@@ -2108,9 +2113,15 @@ textarea,
   font-weight: 600;
 }
 
-.habit-rest,
-.habit-skipped {
-  opacity: 0.6;
+.habit-rest .habit-emoji,
+.habit-skipped .habit-emoji {
+  /* Yalnızca simge soluklaşır; yazıyı soldurmak okunmaz hale getiriyordu. */
+  opacity: 0.5;
+}
+
+.habit-rest .habit-name,
+.habit-skipped .habit-name {
+  color: var(--muted);
 }
 
 /* ---------- aylık özet ---------- */

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formatMoney } from '../lib/money.js';
 import { goalSummary, shareText } from '../lib/celebration.js';
-import { colorOf } from '../lib/colors.js';
+import { colorOf, inkFor } from '../lib/colors.js';
 import { shareText as shareNative, isNative } from '../lib/native.js';
 import Jar from './Jar.jsx';
 
@@ -24,7 +24,13 @@ export default function Celebration({ goal, entries, currency, myName, onClose }
   }
 
   return (
-    <div className="celebrate" style={{ '--tone': tone.base, '--tone-tint': tone.tint, '--tone-tint-dark': tone.tintDark }}>
+    <div className="celebrate" style={{
+        '--tone': tone.base,
+        '--tone-tint': tone.tint,
+        '--tone-tint-dark': tone.tintDark,
+        '--tone-ink': inkFor(tone, 'light'),
+        '--tone-ink-dark': inkFor(tone, 'dark'),
+      }}>
       <div className="confetti" aria-hidden="true">
         {CONFETTI.map((i) => (
           <span

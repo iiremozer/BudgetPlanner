@@ -15,6 +15,10 @@ import {
   resolveTheme,
   tintFor,
   accentRoles,
+  inkFor,
+  contrastRatio,
+  textOn,
+  filledWith,
 } from './colors.js';
 
 describe('palet', () => {
@@ -133,4 +137,33 @@ describe('accentRoles', () => {
       }
     }
   });
+});
+
+describe('okunaklı yazı tonu', () => {
+  it('her palet rengi kendi kartında ve beyazda 4.5:1 tutar', () => {
+    for (const c of [...PALETTE, SLATE]) {
+      const light = inkFor(c, 'light');
+      for (const bg of [c.tint, '#ffffff']) expect(contrastRatio(light, bg)).toBeGreaterThanOrEqual(4.5);
+      const dark = inkFor(c, 'dark');
+      for (const bg of [c.tintDark, '#1b1f23']) expect(contrastRatio(dark, bg)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('kendi seçilen açık renk de okunur hale gelir', () => {
+    const tone = colorOf('#ffe066');
+    expect(contrastRatio(inkFor(tone, 'light'), tone.tint)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('karşıtlık oranı bilinen değerleri verir', () => {
+    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 0);
+    expect(contrastRatio('#8e1c24', '#ffffff')).toBeGreaterThan(8);
+  });
+});
+
+it('renkli zeminde yazı her zaman 4.5:1 tutar', () => {
+  for (const c of [...PALETTE, SLATE, colorOf('#ffe066'), colorOf('#7a7a7a')]) {
+    const { bg, fg } = filledWith(c.base);
+    expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(textOn('#ffffff')).toBe('#171a21');
 });

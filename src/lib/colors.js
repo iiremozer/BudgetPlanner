@@ -108,6 +108,94 @@ function hexToHsl(hex) {
   return { h, s, l };
 }
 
+// ---------- okunaklı yazı tonu ----------
+//
+// Hedef renkleri yazı olarak da kullanılıyor (tutar, kutlama, "yeni" notu).
+// Açık renkler (amber, teal…) kendi soluk zeminlerinde 2–3:1'de kalıyordu.
+// Her renk için aynı tonun, zeminine karşı en az 4.5:1 tutan hali türetilir:
+// açık temada koyulaştırılır, koyu temada açılır. Kendi seçilen renkler de dahil.
+
+function toRgb(color) {
+  if (isHexColor(color)) {
+    return [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
+  }
+  const m = /hsl\(\s*([\d.]+)\s+([\d.]+)%\s+([\d.]+)%\s*\)/.exec(color ?? '');
+  if (!m) return null;
+  const h = Number(m[1]) / 360;
+  const s = Number(m[2]) / 100;
+  const l = Number(m[3]) / 100;
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const ch = (t) => {
+    let x = t;
+    if (x < 0) x += 1;
+    if (x > 1) x -= 1;
+    if (x < 1 / 6) return p + (q - p) * 6 * x;
+    if (x < 1 / 2) return q;
+    if (x < 2 / 3) return p + (q - p) * (2 / 3 - x) * 6;
+    return p;
+  };
+  return s === 0 ? [l, l, l] : [ch(h + 1 / 3), ch(h), ch(h - 1 / 3)];
+}
+
+function luminance(rgb) {
+  const lin = rgb.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+
+/** İki renk arasındaki WCAG karşıtlık oranı. Okunamayan renkte 1. */
+export function contrastRatio(a, b) {
+  const x = toRgb(a);
+  const y = toRgb(b);
+  if (!x || !y) return 1;
+  const [hi, lo] = [luminance(x), luminance(y)].sort((m, n) => n - m);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function toHex(rgb) {
+  return `#${rgb.map((c) => Math.round(Math.max(0, Math.min(1, c)) * 255).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * Rengin, verilen zeminlerin hepsinde en az `min` karşıtlık tutan en yakın hali.
+ * Açık temada siyaha, koyu temada beyaza doğru adım adım karıştırılır.
+ */
+export function readableOn(color, backgrounds, theme = 'light', min = 4.5) {
+  const rgb = toRgb(color);
+  if (!rgb) return theme === 'dark' ? '#ffffff' : '#171a21';
+  const target = theme === 'dark' ? 1 : 0;
+  for (let k = 0; k <= 20; k += 1) {
+    const a = k / 20;
+    const candidate = toHex(rgb.map((c) => c * (1 - a) + target * a));
+    if (backgrounds.every((bg) => contrastRatio(candidate, bg) >= min)) return candidate;
+  }
+  return theme === 'dark' ? '#ffffff' : '#171a21';
+}
+
+/** Renkli bir zeminin üstündeki yazı: beyaz ya da koyu, hangisi daha okunaklıysa. */
+export function textOn(background) {
+  return contrastRatio('#ffffff', background) >= contrastRatio('#171a21', background)
+    ? '#ffffff'
+    : '#171a21';
+}
+
+/**
+ * Renkle dolu bir öğe (seçili çip) için zemin ve yazı. Orta tonlarda ne beyaz
+ * ne koyu yazı 4.5:1'i tutuyor; o zaman zemin biraz koyulaştırılıp beyaz yazılır.
+ */
+export function filledWith(color) {
+  const fg = textOn(color);
+  if (contrastRatio(fg, color) >= 4.5) return { bg: color, fg };
+  return { bg: readableOn(color, ['#ffffff'], 'light'), fg: '#ffffff' };
+}
+
+/** Hedef renginin kartında ve beyaz zeminde yazı olarak kullanılacak tonu. */
+export function inkFor(color, theme = 'light') {
+  return theme === 'dark'
+    ? readableOn(color.light ?? color.base, [color.tintDark, '#1b1f23', '#121518'], 'dark')
+    : readableOn(color.dark ?? color.base, [color.tint, '#ffffff', '#fffcf7'], 'light');
+}
+
 const pct = (v) => `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`;
 
 /**
