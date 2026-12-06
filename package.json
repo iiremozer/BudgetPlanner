@@ -16,7 +16,8 @@
     "ios:target": "bash scripts/ios-target.sh",
     "live:on": "node scripts/live-mode.mjs on",
     "live:off": "node scripts/live-mode.mjs off",
-    "release:ios": "bash scripts/release-ios.sh"
+    "release:ios": "bash scripts/release-ios.sh",
+    "icons": "swift scripts/render-icons.swift ."
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
