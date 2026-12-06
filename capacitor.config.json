@@ -11,7 +11,7 @@
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_icon",
-      "iconColor": "#1e3a34"
+      "iconColor": "#8e1c24"
     },
     "StatusBar": {
       "overlaysWebView": false,

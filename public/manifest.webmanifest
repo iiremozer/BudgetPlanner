@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#fffcf7",
-  "theme_color": "#1e3a34",
+  "theme_color": "#8e1c24",
   "icons": [
     {
       "src": "./defter-192.png",

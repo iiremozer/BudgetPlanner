@@ -29,6 +29,7 @@ export const SLATE = {
 //   surface — koyu temada geniş yüzey. Zeminden açık ve rengi belli olacak
 //             kadar tonlu; base'i koyu temada kullanmak her şeyi çamura çeviriyor.
 export const ACCENTS = [
+  { id: 'red',   name: 'Red',   base: '#8e1c24', soft: '#f28b8b', surface: '#4a1c20' },
   { id: 'pine',  name: 'Pine',  base: '#1e3a34', soft: '#7cc4af', surface: '#1b3a33' },
   { id: 'navy',  name: 'Navy',  base: '#1f3350', soft: '#8ab4ea', surface: '#1d3151' },
   { id: 'plum',  name: 'Plum',  base: '#452a46', soft: '#d09dd4', surface: '#3d2740' },
@@ -52,7 +53,7 @@ export function accentRoles(accent, theme) {
   };
 }
 
-export const DEFAULT_ACCENT = 'pine';
+export const DEFAULT_ACCENT = 'red';
 
 export function isAccentId(id) {
   return ACCENTS.some((a) => a.id === id);
