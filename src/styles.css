@@ -2295,3 +2295,17 @@ textarea,
 [data-theme='dark'] .goal-tinted .goal-badge-new {
   color: #10201a;
 }
+
+/* Tarih seçici: iOS kendi takvimini açıyor; alan diğer alanlarla aynı boyda. */
+.control-date {
+  margin-top: 8px;
+  min-height: 46px;
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+  color-scheme: light;
+}
+
+[data-theme='dark'] .control-date {
+  color-scheme: dark;
+}

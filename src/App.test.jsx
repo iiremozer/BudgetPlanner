@@ -1541,3 +1541,36 @@ describe('yeni sürüm', () => {
     script.remove();
   });
 });
+
+describe('kaydın günü', () => {
+  const KEY = 'ortak-birikim-defteri:v1';
+  const stored = () => JSON.parse(window.localStorage.getItem(KEY));
+  const key = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  it('takvimden seçilen güne yazılır', () => {
+    render(<App />);
+    fireEvent.change(screen.getByLabelText('Amount saved'), { target: { value: '5' } });
+    fireEvent.click(screen.getByText('Pick a date'));
+    const day = new Date();
+    day.setDate(day.getDate() - 5);
+    fireEvent.change(screen.getByLabelText('Day you saved it'), { target: { value: key(day) } });
+    expect(screen.getByText(/^Logged for /)).toBeTruthy();
+    fireEvent.click(screen.getByText('Save £5.00'));
+    expect(new Date(stored().entries[0].at).toDateString()).toBe(day.toDateString());
+    // Sonraki kayıt yine bugüne
+    expect(screen.getByText('Today').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('gelecekteki gün kabul edilmez', () => {
+    render(<App />);
+    fireEvent.change(screen.getByLabelText('Amount saved'), { target: { value: '5' } });
+    fireEvent.click(screen.getByText('Pick a date'));
+    const day = new Date();
+    day.setDate(day.getDate() + 2);
+    fireEvent.change(screen.getByLabelText('Day you saved it'), { target: { value: key(day) } });
+    fireEvent.click(screen.getByText('Save £5.00'));
+    expect(screen.getByText(/hasn't happened yet/)).toBeTruthy();
+    expect(stored()?.entries ?? []).toHaveLength(0);
+  });
+});

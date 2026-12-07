@@ -40,3 +40,14 @@ export function formatTime(value) {
   if (Number.isNaN(d.getTime())) return '';
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
+
+/**
+ * "2026-03-10" bugünden kaç gün önce (yerel takvime göre). Gelecekteyse
+ * negatif, okunamazsa null. Saat farkı ve yaz saati sonucu değiştirmez.
+ */
+export function daysAgoOf(key, now = new Date()) {
+  const date = dateFromDayKey(key);
+  if (!date) return null;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((today - date) / 86400000);
+}

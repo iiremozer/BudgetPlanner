@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dateFromDayKey, formatDayLabel, formatTime } from './dates.js';
+import { dateFromDayKey, formatDayLabel, formatTime, daysAgoOf } from './dates.js';
 
 const day = (y, m, d, h = 12, min = 0) => new Date(y, m - 1, d, h, min, 0);
 
@@ -51,5 +51,21 @@ describe('formatTime', () => {
 
   it('geçersiz tarihte boş döner', () => {
     expect(formatTime('hiçbir zaman')).toBe('');
+  });
+});
+
+describe('daysAgoOf', () => {
+  const now = new Date(2026, 2, 10, 23, 30);
+  it('bugün 0, dün 1, geçen hafta 7', () => {
+    expect(daysAgoOf('2026-03-10', now)).toBe(0);
+    expect(daysAgoOf('2026-03-09', now)).toBe(1);
+    expect(daysAgoOf('2026-03-03', now)).toBe(7);
+  });
+  it('yaz saati geçişinde de tam gün sayar', () => {
+    expect(daysAgoOf('2026-03-27', new Date(2026, 3, 2, 1))).toBe(6);
+  });
+  it('gelecek negatif, bozuk girdi null', () => {
+    expect(daysAgoOf('2026-03-11', now)).toBe(-1);
+    expect(daysAgoOf('', now)).toBeNull();
   });
 });

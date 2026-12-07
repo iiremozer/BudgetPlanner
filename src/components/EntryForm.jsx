@@ -3,6 +3,8 @@ import { parseAmount, formatMoney } from '../lib/money.js';
 import { PRESETS, presetAmount } from '../lib/presets.js';
 import { sortGoals, primaryGoal } from '../lib/goals.js';
 import { colorOf, filledWith } from '../lib/colors.js';
+import { dayKey } from '../lib/savings.js';
+import { daysAgoOf, formatDayLabel } from '../lib/dates.js';
 
 const REPEATS = [
   { id: null, label: 'Once' },
@@ -18,7 +20,9 @@ export default function EntryForm({ currency, goals, entries, generalName, onAdd
   const [picked, setPicked] = useState(null);
   const [error, setError] = useState('');
   const [touchedGoal, setTouchedGoal] = useState(false);
-  const [daysAgo, setDaysAgo] = useState(0);
+  // Ne zaman: bugün (varsayılan), dün ya da takvimden seçilen bir gün.
+  const [when, setWhen] = useState('today');
+  const [pickedDay, setPickedDay] = useState('');
   // Tekrar seçilirse kayıt girilir ve bir alışkanlık kuralı da açılır.
   const [repeat, setRepeat] = useState(null);
 
@@ -55,6 +59,18 @@ export default function EntryForm({ currency, goals, entries, generalName, onAdd
       setError('The amount needs to be more than zero.');
       return;
     }
+    let daysAgo = when === 'yesterday' ? 1 : 0;
+    if (when === 'date') {
+      daysAgo = daysAgoOf(pickedDay);
+      if (daysAgo === null) {
+        setError('Pick the day you saved it.');
+        return;
+      }
+      if (daysAgo < 0) {
+        setError("That day hasn't happened yet. Pick today or earlier.");
+        return;
+      }
+    }
     const preset = PRESETS.find((p) => p.id === picked);
     onAdd({
       amount: parsed,
@@ -68,7 +84,8 @@ export default function EntryForm({ currency, goals, entries, generalName, onAdd
     setAmount('');
     setPicked(null);
     setError('');
-    setDaysAgo(0);
+    setWhen('today');
+    setPickedDay('');
     setRepeat(null);
     // Seçilen hedef bir sonraki kayıtta da kalır: aynı hedefe art arda
     // yazan biri her seferinde yeniden seçmek zorunda kalmasın.
@@ -168,24 +185,50 @@ export default function EntryForm({ currency, goals, entries, generalName, onAdd
 
         <div>
           <span className="field-label">When</span>
-          <div className="segmented" role="group" aria-label="When">
-            <button
-              type="button"
-              className="segment"
-              aria-pressed={daysAgo === 0}
-              onClick={() => setDaysAgo(0)}
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              className="segment"
-              aria-pressed={daysAgo === 1}
-              onClick={() => setDaysAgo(1)}
-            >
-              Yesterday
-            </button>
+          <div className="segmented segmented-3" role="group" aria-label="When">
+            {[
+              ['today', 'Today'],
+              ['yesterday', 'Yesterday'],
+              ['date', 'Pick a date'],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className="segment"
+                aria-pressed={when === id}
+                onClick={() => {
+                  setWhen(id);
+                  if (error) setError('');
+                  // Takvim açılınca iki gün önceden başlasın: dün zaten ayrı düğme.
+                  if (id === 'date' && !pickedDay) {
+                    const d = new Date();
+                    d.setDate(d.getDate() - 2);
+                    setPickedDay(dayKey(d));
+                  }
+                }}
+              >
+                {label}
+              </button>
+            ))}
           </div>
+          {when === 'date' ? (
+            <>
+              <input
+                className="control control-date"
+                type="date"
+                aria-label="Day you saved it"
+                value={pickedDay}
+                max={dayKey(new Date())}
+                onChange={(e) => {
+                  setPickedDay(e.target.value);
+                  if (error) setError('');
+                }}
+              />
+              {daysAgoOf(pickedDay) >= 0 ? (
+                <p className="preview">Logged for {formatDayLabel(pickedDay)}</p>
+              ) : null}
+            </>
+          ) : null}
         </div>
 
         <div>
