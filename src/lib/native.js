@@ -148,12 +148,43 @@ export async function applyNotificationPlan(plan = []) {
           title: item.title,
           body: item.body,
           schedule: { at: item.at, allowWhileIdle: true },
+          ...(item.actionTypeId ? { actionTypeId: item.actionTypeId } : {}),
+          ...(item.extra ? { extra: item.extra } : {}),
         })),
     });
     return true;
   } catch {
     return false;
   }
+}
+
+/**
+ * Alışkanlık bildirimindeki "Log it" düğmesini tanıtır. Uygulamayı öne
+ * getirir: kaydı yazacak olan uygulamanın kendisi.
+ */
+export async function registerNotificationActions(typeId) {
+  if (!isNative()) return;
+  try {
+    await LocalNotifications.registerActionTypes({
+      types: [{ id: typeId, actions: [{ id: 'log', title: 'Log it', foreground: true }] }],
+    });
+  } catch {
+    // Eski sürümde desteklenmiyorsa bildirim düğmesiz gelir.
+  }
+}
+
+/**
+ * Bildirime ya da düğmesine dokunulunca çağrılır: (actionId, extra).
+ * Uygulama kapalıyken basılan düğme de açılışta buraya ulaşır.
+ */
+export function onNotificationAction(handler) {
+  if (!isNative()) return () => {};
+  const sub = LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
+    handler(event.actionId, event.notification?.extra ?? null);
+  });
+  return () => {
+    sub.then((s) => s.remove()).catch(() => {});
+  };
 }
 
 // Sayfanın zemin rengi; durum çubuğu artık içeriğin üstüne binmediği için

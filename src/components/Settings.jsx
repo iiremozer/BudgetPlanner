@@ -266,6 +266,51 @@ export default function Settings({
             />
           </label>
 
+          <label className="toggle-row">
+            <span>
+              <span className="toggle-title">Habit reminder</span>
+              <span className="toggle-note">
+                On days a habit is due and not ticked yet. Tap “Log it” on the notification to
+                log it without opening the app.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={notifications.habits}
+              onChange={async (e) => {
+                const on = e.target.checked;
+                if (on && !(await requestNotificationPermission())) {
+                  setPermissionDenied(true);
+                  return;
+                }
+                setPermissionDenied(false);
+                onSetNotifications({ ...notifications, habits: on });
+              }}
+            />
+          </label>
+
+          {notifications.habits ? (
+            <div className="toggle-sub">
+              <label className="field-label" htmlFor="habit-hour">
+                Remind me at
+              </label>
+              <select
+                id="habit-hour"
+                className="control"
+                value={notifications.habitHour}
+                onChange={(e) =>
+                  onSetNotifications({ ...notifications, habitHour: Number(e.target.value) })
+                }
+              >
+                {Array.from({ length: 18 }, (_, i) => i + 6).map((h) => (
+                  <option key={h} value={h}>
+                    {`${String(h).padStart(2, '0')}:00`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+
           {permissionDenied ? (
             <p className="error">
               Notifications are turned off for this app. Turn them on in your phone's settings

@@ -11,18 +11,27 @@ import { pendingAmount, daysWaiting, shouldPrompt } from './transfers.js';
 import { totalSaved } from './savings.js';
 import { dayKey } from './savings.js';
 import { streakState } from './streaks.js';
+import { habitsToday } from './habits.js';
 
 export const NOTIFICATION_IDS = {
   transfer: 1,
   weekly: 2,
   streak: 3,
+  // Alışkanlık hatırlatmaları 100'den başlar: bugün 100, yarın 101 … 106.
+  habitBase: 100,
 };
+
+/** Alışkanlık bildirimindeki "Log it" düğmesinin tür kimliği. */
+export const HABIT_ACTION_TYPE = 'habit-reminder';
+/** Kaç gün ilerisi kurulur: uygulama birkaç gün açılmasa da hatırlatma gelsin. */
+export const HABIT_DAYS_AHEAD = 7;
+export const DEFAULT_HABIT_HOUR = 19;
 
 /** Seri hatırlatmasının saati. */
 export const STREAK_REMINDER_HOUR = 20;
 
 export function defaultNotificationSettings() {
-  return { transfers: false, weekly: false, streak: false };
+  return { transfers: false, weekly: false, streak: false, habits: false, habitHour: DEFAULT_HABIT_HOUR };
 }
 
 export function cleanNotificationSettings(raw) {
@@ -32,6 +41,11 @@ export function cleanNotificationSettings(raw) {
     transfers: raw.transfers === true,
     weekly: raw.weekly === true,
     streak: raw.streak === true,
+    habits: raw.habits === true,
+    habitHour:
+      Number.isInteger(raw.habitHour) && raw.habitHour >= 6 && raw.habitHour <= 23
+        ? raw.habitHour
+        : DEFAULT_HABIT_HOUR,
   };
 }
 
@@ -119,5 +133,67 @@ export function planNotifications(state, now = new Date()) {
     }
   }
 
+  if (settings.habits) plan.push(...planHabitReminders(state, settings.habitHour, now));
+
   return plan;
+}
+
+function habitLabel(habit) {
+  return `${habit.emoji ? `${habit.emoji} ` : ''}${habit.note || 'Habit'}`;
+}
+
+/**
+ * Önümüzdeki günlerin alışkanlık hatırlatmaları. Bugün için yalnızca
+ * henüz işaretlenmemiş ve atlanmamış olanlar; ileri günler için o gün
+ * vadesi olanlar. Hiçbiri yoksa o güne bildirim kurulmaz.
+ */
+export function planHabitReminders(state, hour = DEFAULT_HABIT_HOUR, now = new Date()) {
+  const habits = state?.habits ?? [];
+  if (habits.length === 0) return [];
+  const entries = state?.entries ?? [];
+  const skips = state?.habitSkips ?? {};
+  const currency = state?.currency ?? 'GBP';
+  const base = now instanceof Date ? now : new Date(now);
+  const out = [];
+
+  for (let offset = 0; offset < HABIT_DAYS_AHEAD; offset += 1) {
+    const day = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset, 12);
+    const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, 0, 0, 0);
+    if (at <= base) continue;
+    // İleri günlerde kayıt ve atlama henüz yok; bugünküler hesaba katılır.
+    const list = offset === 0 ? habitsToday(habits, entries, skips, day) : habitsToday(habits, [], {}, day);
+    const due = list.filter((x) => x.status === 'due').map((x) => x.habit);
+    if (due.length === 0) continue;
+
+    const one = due.length === 1;
+    out.push({
+      id: NOTIFICATION_IDS.habitBase + offset,
+      title: one
+        ? `${habitLabel(due[0])} · ${formatMoney(due[0].amount, currency)}`
+        : `${due.length} habits today`,
+      body: one
+        ? 'Skipped it today? Log it without opening the app.'
+        : `${due.map((h) => habitLabel(h)).join(', ')} — log them in one tap.`,
+      at,
+      actionTypeId: HABIT_ACTION_TYPE,
+      extra: { kind: 'habits', day: dayKey(day), habitIds: due.map((h) => h.id) },
+    });
+  }
+  return out;
+}
+
+/**
+ * Bildirimdeki "Log it" basılınca girilecek alışkanlıklar: o gün için hâlâ
+ * girilmemiş olanlar. Bildirim geç açılsa da kayıt bildirimin gününe yazılır;
+ * iki kez basılırsa ikinci seferde bir şey girilmez.
+ */
+export function habitsToLogFromAction(state, extra) {
+  if (!extra || extra.kind !== 'habits' || !Array.isArray(extra.habitIds)) return [];
+  const ids = new Set(extra.habitIds);
+  const done = new Set(
+    (state?.entries ?? [])
+      .filter((e) => e?.habitId && dayKey(e.at) === extra.day)
+      .map((e) => e.habitId)
+  );
+  return (state?.habits ?? []).filter((h) => ids.has(h.id) && !done.has(h.id));
 }

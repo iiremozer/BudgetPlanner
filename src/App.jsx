@@ -24,13 +24,16 @@ import { hasNewerBuild } from './lib/freshness.js';
 import { newFromOthers } from './lib/contributions.js';
 import { pendingCelebration } from './lib/celebration.js';
 import { resolveTheme, accentOf, accentRoles, isColorId, nextColor } from './lib/colors.js';
-import { planNotifications } from './lib/notifications.js';
+import { planNotifications, habitsToLogFromAction, HABIT_ACTION_TYPE } from './lib/notifications.js';
+import { daysAgoOf } from './lib/dates.js';
 import {
   isNative,
   tapFeedback,
   mirrorToDevice,
   readFromDevice,
   applyNotificationPlan,
+  registerNotificationActions,
+  onNotificationAction,
   setStatusBarStyle,
   hideSplash,
   onBackButton,
@@ -116,6 +119,33 @@ export default function App() {
     mirrorToDevice(JSON.stringify(state));
   }, [state]);
 
+  // Bildirimden gelen dokunuşlar. "Log it" o günün işaretlenmemiş
+  // alışkanlıklarını girer; bildirime dokunmak Kaydet sekmesini açar.
+  // Kayıt fonksiyonu her çizimde yenilendiği için en günceline ref'ten ulaşıyoruz.
+  const logHabitsRef = useRef(null);
+  logHabitsRef.current = (extra) => {
+    const due = habitsToLogFromAction(stateRef.current, extra);
+    const daysAgo = Math.max(0, daysAgoOf(extra?.day) ?? 0);
+    for (const habit of due) {
+      addEntry({
+        amount: habit.amount,
+        note: habit.note,
+        emoji: habit.emoji,
+        goalId: habit.goalId,
+        habitId: habit.id,
+        daysAgo,
+      });
+    }
+  };
+  useEffect(() => {
+    registerNotificationActions(HABIT_ACTION_TYPE);
+    return onNotificationAction((actionId, extra) => {
+      setSettingsOpen(false);
+      setTab('save');
+      if (actionId === 'log') logHabitsRef.current(extra);
+    });
+  }, []);
+
   // İlk çizim bitti: açılış görselini kaldır.
   useEffect(() => {
     hideSplash();
@@ -145,7 +175,7 @@ export default function App() {
   useEffect(() => {
     if (!isNative()) return;
     applyNotificationPlan(planNotifications(state));
-  }, [state.notifications, state.entries, state.transfers, state.currency]);
+  }, [state.notifications, state.entries, state.transfers, state.currency, state.habits, state.habitSkips]);
 
   useEffect(
     () => () => {

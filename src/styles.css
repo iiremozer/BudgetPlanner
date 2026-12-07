@@ -2309,3 +2309,7 @@ textarea,
 [data-theme='dark'] .control-date {
   color-scheme: dark;
 }
+
+.toggle-sub {
+  padding: 4px 0 8px;
+}

@@ -777,7 +777,7 @@ describe('bildirim ayarları', () => {
     fireEvent.click(screen.getByLabelText('Settings'));
     expect(screen.getByText('Reminders')).toBeTruthy();
     const boxes = screen.getAllByRole('checkbox');
-    expect(boxes).toHaveLength(3);
+    expect(boxes).toHaveLength(4);
     expect(boxes.every((b) => !b.checked)).toBe(true);
   });
 

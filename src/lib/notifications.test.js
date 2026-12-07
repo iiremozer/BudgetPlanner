@@ -6,6 +6,8 @@ import {
   cleanNotificationSettings,
   defaultNotificationSettings,
   NOTIFICATION_IDS,
+  HABIT_ACTION_TYPE,
+  habitsToLogFromAction,
 } from './notifications.js';
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h, 0, 0);
@@ -13,8 +15,8 @@ const entry = (id, amount, when) => ({ id, amount, at: when.toISOString(), goalI
 
 describe('cleanNotificationSettings', () => {
   it('varsayılan olarak ikisi de kapalıdır', () => {
-    expect(defaultNotificationSettings()).toEqual({ transfers: false, weekly: false, streak: false });
-    expect(cleanNotificationSettings(undefined)).toEqual({ transfers: false, weekly: false, streak: false });
+    expect(defaultNotificationSettings()).toEqual({ transfers: false, weekly: false, streak: false, habits: false, habitHour: 19 });
+    expect(cleanNotificationSettings(undefined)).toEqual({ transfers: false, weekly: false, streak: false, habits: false, habitHour: 19 });
   });
 
   it('yalnızca gerçek true değerini açar', () => {
@@ -22,11 +24,13 @@ describe('cleanNotificationSettings', () => {
       transfers: true,
       weekly: false,
       streak: false,
+      habits: false,
+      habitHour: 19,
     });
   });
 
   it('bozuk girdide varsayılana düşer', () => {
-    expect(cleanNotificationSettings('çöp')).toEqual({ transfers: false, weekly: false, streak: false });
+    expect(cleanNotificationSettings('çöp')).toEqual({ transfers: false, weekly: false, streak: false, habits: false, habitHour: 19 });
   });
 });
 
@@ -193,5 +197,58 @@ describe('seri hatırlatması', () => {
     expect(
       planNotifications({ notifications: { streak: false }, entries: run(5) }, at(2026, 3, 6, 9))
     ).toEqual([]);
+  });
+});
+
+describe('alışkanlık hatırlatması', () => {
+  // 2026-03-09 Pazartesi
+  const mon = (h = 9) => new Date(2026, 2, 9, h);
+  const coffee = { id: 'h1', amount: 400, note: 'Coffee', emoji: '☕', schedule: 'weekdays' };
+  const tea = { id: 'h2', amount: 300, note: 'Tea', schedule: 'daily' };
+  const base = { notifications: { habits: true, habitHour: 19 }, currency: 'GBP' };
+  const plan = (state, now) =>
+    planNotifications({ ...base, ...state }, now).filter((n) => n.id >= NOTIFICATION_IDS.habitBase);
+
+  it('vadesi olan günlere seçilen saatte kurulur', () => {
+    const p = plan({ habits: [coffee] }, mon());
+    // Pzt–Cum 5 gün; Cmt/Paz yok
+    expect(p.map((n) => n.at.getDay())).toEqual([1, 2, 3, 4, 5]);
+    expect(p[0].at).toEqual(new Date(2026, 2, 9, 19));
+    expect(p[0].title).toBe('☕ Coffee · £4.00');
+    expect(p[0].actionTypeId).toBe(HABIT_ACTION_TYPE);
+    expect(p[0].extra).toEqual({ kind: 'habits', day: '2026-03-09', habitIds: ['h1'] });
+  });
+
+  it('bugün işaretlenen ya da atlanan alışkanlık için bugüne kurulmaz', () => {
+    const done = [{ id: 'e', amount: 400, habitId: 'h1', at: mon(8).toISOString() }];
+    expect(plan({ habits: [coffee], entries: done }, mon())[0].extra.day).toBe('2026-03-10');
+    expect(plan({ habits: [coffee], habitSkips: { h1: '2026-03-09' } }, mon())[0].extra.day).toBe('2026-03-10');
+  });
+
+  it('saat geçtiyse bugün atlanır; birden fazlası tek bildirimde', () => {
+    const p = plan({ habits: [coffee, tea] }, mon(20));
+    expect(p[0].extra.day).toBe('2026-03-10');
+    expect(p[0].title).toBe('2 habits today');
+    expect(p[0].body).toMatch(/☕ Coffee, Tea/);
+  });
+
+  it('kapalıysa ya da alışkanlık yoksa kurulmaz', () => {
+    expect(planNotifications({ habits: [coffee], notifications: { habits: false } }, mon())).toEqual([]);
+    expect(plan({ habits: [] }, mon())).toEqual([]);
+  });
+
+  it('"Log it" yalnızca o gün girilmemiş olanları döner', () => {
+    const state = {
+      habits: [coffee, tea],
+      entries: [{ id: 'e', amount: 400, habitId: 'h1', at: mon(8).toISOString() }],
+    };
+    const extra = { kind: 'habits', day: '2026-03-09', habitIds: ['h1', 'h2'] };
+    expect(habitsToLogFromAction(state, extra).map((h) => h.id)).toEqual(['h2']);
+    expect(habitsToLogFromAction(state, null)).toEqual([]);
+  });
+
+  it('ayar saati sınırlarda kalır', () => {
+    expect(cleanNotificationSettings({ habitHour: 3 }).habitHour).toBe(19);
+    expect(cleanNotificationSettings({ habitHour: 21 }).habitHour).toBe(21);
   });
 });
