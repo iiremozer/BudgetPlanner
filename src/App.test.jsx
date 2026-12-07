@@ -1113,7 +1113,7 @@ describe('yeni hedefin rengi', () => {
       const opener = screen.queryByText('New goal');
       if (opener) fireEvent.click(opener);
       fireEvent.click(screen.getByText('Just saving'));
-      fireEvent.change(screen.getByPlaceholderText('Savings'), { target: { value: name } });
+      fireEvent.change(screen.getByPlaceholderText('e.g. Rainy day fund'), { target: { value: name } });
       fireEvent.click(screen.getByText('Create goal'));
     }
 
@@ -1129,7 +1129,7 @@ describe('kendi rengi ve kendi simgesi', () => {
     fireEvent.click(screen.getByText('Goals'));
     fireEvent.click(screen.getByText('New goal'));
     fireEvent.click(screen.getByText('Just saving'));
-    fireEvent.change(screen.getByPlaceholderText('Savings'), { target: { value: 'Ski trip' } });
+    fireEvent.change(screen.getByPlaceholderText('e.g. Rainy day fund'), { target: { value: 'Ski trip' } });
   }
 
   it('renk seçicisi tek sırada ve kendi rengi var', () => {
@@ -1418,7 +1418,7 @@ describe('alışkanlıklar ve seri', () => {
     }));
     window.localStorage.setItem(KEY, JSON.stringify({ entries }));
     render(<App />);
-    expect(screen.getByText(/7 day/)).toBeTruthy();
+    expect(screen.getByText(/^🔥 7 day/)).toBeTruthy();
   });
 
   it('ayın ilk haftasında geçen ayın özeti bir kez çıkar', () => {

@@ -677,7 +677,7 @@ export default function GoalList({
               id="goal-name"
               className="control"
               type="text"
-              placeholder={hasTarget ? 'Summer trip' : 'Savings'}
+              placeholder={hasTarget ? 'e.g. Summer trip' : 'e.g. Rainy day fund'}
               value={name}
               maxLength={40}
               onChange={(e) => setName(e.target.value)}
@@ -714,7 +714,7 @@ export default function GoalList({
                   className="control control-amount"
                   type="text"
                   inputMode="decimal"
-                  placeholder="1000"
+                  placeholder="e.g. 1000"
                   value={target}
                   onChange={(e) => setTarget(e.target.value)}
                 />
@@ -730,7 +730,7 @@ export default function GoalList({
                     className="control control-amount"
                     type="text"
                     inputMode="decimal"
-                    placeholder="50"
+                    placeholder="e.g. 50"
                     value={perPeriod}
                     onChange={(e) => setPerPeriod(e.target.value)}
                   />

@@ -159,7 +159,7 @@ export default function EntryForm({ currency, goals, entries, generalName, onAdd
             id="note"
             className="control"
             type="text"
-            placeholder="Made it at home instead"
+            placeholder="e.g. Made coffee at home"
             value={note}
             maxLength={80}
             onChange={(e) => setNote(e.target.value)}

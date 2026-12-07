@@ -93,7 +93,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -251,14 +252,27 @@ select {
   width: 100%;
   padding: 12px 14px;
   background: var(--surface);
+  color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 12px;
   font-size: 16px;
 }
 
+/* Örnek metin, yazılmış değerle karışmasın: gri ve ince. Koyu temada
+   neredeyse yazı kadar parlak görünüyor, doldurulmuş sanılıyordu. */
+.control::placeholder {
+  color: var(--muted);
+  opacity: 1;
+  font-weight: 400;
+}
+
+/* Odakta zemin temaya göre: eskiden hep beyazdı, koyu temada açık renk
+   yazı beyaz zeminde kayboluyordu. */
 .control:focus {
-  background: #fff;
-  border-color: var(--pine-soft);
+  background: var(--card);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--hero-pill);
+  outline: none;
 }
 
 .control-amount {
